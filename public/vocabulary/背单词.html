@@ -1483,44 +1483,110 @@
     window.addEventListener("pagehide",function(){embeddedNavListeners.abort();});
     window.addEventListener("pageshow",function(event){if(event.persisted) watchEmbeddedViewport();});
   }
+  var POS_LABEL_ZH = {
+    "n.":"n. 名词", "v.":"v. 动词", "adj.":"adj. 形容词", "adv.":"adv. 副词",
+    "prep.":"prep. 介词", "conj.":"conj. 连词", "pron.":"pron. 代词",
+    "int.":"int. 感叹词", "det.":"det. 限定词", "num.":"num. 数词"
+  };
+  function parseChineseDefSections(def){
+    var groups = new Map();
+    String(def||"").split(/\s*[｜|]\s*/).forEach(function(part){
+      part = part.trim();
+      if(!part) return;
+      var m = part.match(/^([a-z]+\.)\s*(.+)$/i);
+      var pos = m ? normalizePos(m[1]) : "";
+      var body = m ? m[2].trim() : part;
+      var label = POS_LABEL_ZH[pos] || pos || "释义";
+      if(!groups.has(label)) groups.set(label, []);
+      body.split(/\s*[；;]\s*/).forEach(function(item){
+        item = item.trim();
+        if(item && groups.get(label).indexOf(item) < 0) groups.get(label).push(item);
+      });
+    });
+    return Array.from(groups, function(group){
+      return '<section><h4>'+esc(group[0])+'</h4><ol>'+
+        group[1].map(function(item){ return '<li>'+esc(item)+'</li>'; }).join("")+
+      '</ol></section>';
+    }).join("");
+  }
+  function formatExampleSection(example){
+    example = String(example||"").trim();
+    if(!example) return "";
+    var zhIdx = example.search(/[\u3400-\u9fff]/);
+    if(zhIdx > 0){
+      var en = example.slice(0, zhIdx).trim();
+      var zh = example.slice(zhIdx).trim();
+      return '<section><h4>例句</h4><blockquote>'+esc(en)+'<br><span style="font-style:normal">'+esc(zh)+'</span></blockquote></section>';
+    }
+    return '<section><h4>例句</h4><blockquote>'+esc(example)+'</blockquote></section>';
+  }
   function dictionaryDetails(target,key,refresh){
     var word=state.words[key];
     if(!word) return;
     target.dataset.word=key;
-    var saved=word.example&&(word.exampleSource==="saved"||!word.lookupSource)
-      ? '<p class="saved-example"><b>Your example</b> '+esc(word.example)+'</p>' : "";
-    target.innerHTML=saved+'<p class="note" role="status">Looking up meanings and examples…</p>';
-    getDictionary(key,refresh).then(function(entry){
-      if(!target.isConnected||target.dataset.word!==key) return;
-      var groups=new Map();
-      entry.senses.forEach(function(sense){
-        var pos=sense.pos||"Other";
-        if(!groups.has(pos)) groups.set(pos,[]);
-        groups.get(pos).push(sense);
-      });
-      var sections=Array.from(groups,function(group){
-        var senses=group[1].map(function(sense){
-          return '<li>'+esc(sense.text)+sense.examples.map(function(sentence){
-            return '<blockquote>'+esc(sentence)+'</blockquote>';
-          }).join("")+'</li>';
-        }).join("");
-        return '<section><h4>'+esc(group[0])+'</h4><ol>'+senses+'</ol></section>';
-      }).join("");
-      var sources={
-        Wiktionary:"https://en.wiktionary.org/wiki/"+encodeURIComponent(key)+"#English",
-        "Free Dictionary":"https://dictionaryapi.dev/",
-        Datamuse:"https://www.datamuse.com/api/"
-      };
-      var missing=entry.senses.some(function(s){return s.examples.length;})?"":'<p class="note">No verified example is available for this word.</p>';
-      target.innerHTML=saved+sections+missing+'<p class="note">Source <a target="_blank" rel="noopener noreferrer" href="'+sources[entry.source]+'">'+esc(entry.source)+'</a></p>';
+    var hasZhDef = /[\u3400-\u9fff]/.test(word.def||"");
+    var defHtml = hasZhDef ? parseChineseDefSections(word.def) : "";
+    var exHtml = word.example ? formatExampleSection(word.example) : "";
+    if(defHtml && exHtml && !refresh){
+      target.innerHTML = defHtml + exHtml;
+      return;
+    }
+    target.innerHTML = defHtml + exHtml + '<p class="note" role="status">正在补充中文释义与例句…</p>';
+    var tasks = [];
+    if(!defHtml || refresh){
+      tasks.push(lookupChina(key).then(function(cn){
+        var zhText = cn && cn.senses && cn.senses.length
+          ? cn.senses.map(function(s){ return (s.pos ? s.pos+" " : "") + s.text; }).join("｜")
+          : (cn && cn.zh ? cn.zh : "");
+        if(!zhText && word.def) return translateToChinese(word.def);
+        return zhText;
+      }).catch(function(){
+        return word.def ? translateToChinese(word.def).catch(function(){ return ""; }) : "";
+      }));
+    } else {
+      tasks.push(Promise.resolve(""));
+    }
+    if(!exHtml || refresh){
+      tasks.push(getDictionary(key, refresh).then(function(entry){
+        var sent = "";
+        (entry.senses||[]).some(function(s){
+          if(s.examples && s.examples.length){ sent = s.examples[0]; return true; }
+          return false;
+        });
+        if(!sent) return "";
+        return translateToChinese(sent).then(function(zh){
+          return zh ? sent + " " + zh : sent;
+        }).catch(function(){ return sent; });
+      }).catch(function(){ return ""; }));
+    } else {
+      tasks.push(Promise.resolve(""));
+    }
+    Promise.all(tasks).then(function(res){
+      if(!target.isConnected || target.dataset.word !== key) return;
+      var fetchedDef = res[0], fetchedEx = res[1];
+      var changedWord = false;
+      if(fetchedDef && !hasZhDef){
+        word.def = fetchedDef;
+        changedWord = true;
+      }
+      if(fetchedEx && !word.example){
+        word.example = fetchedEx;
+        word.exampleSource = "saved";
+        changedWord = true;
+      }
+      if(changedWord){ word.updatedAt = Date.now(); save(); }
+      var finalDef = parseChineseDefSections(hasZhDef ? word.def : (fetchedDef || word.def));
+      var finalEx = formatExampleSection(word.example || fetchedEx);
+      target.innerHTML = (finalDef || '<p class="note">暂无中文释义。</p>') +
+        (finalEx || '<p class="note">暂无例句。</p>');
     }).catch(function(){
-      if(!target.isConnected||target.dataset.word!==key) return;
-      target.innerHTML=saved+'<p class="note" role="status">Dictionary details are unavailable. Check your connection and try again.</p><button class="btn gray" type="button">Retry lookup</button>';
-      target.querySelector("button").onclick=function(){dictionaryDetails(target,key,true);};
+      if(!target.isConnected || target.dataset.word !== key) return;
+      target.innerHTML = (defHtml || (word.def ? parseChineseDefSections(word.def) : '<p class="note">暂无中文释义。</p>')) +
+        (exHtml || '<p class="note">暂无例句。</p>');
     });
   }
   function studyDictionaryHtml(){
-    return '<details class="study-dictionary" id="studyDictionary"><summary>Meanings &amp; examples</summary><div class="dictionary-content"></div></details>';
+    return '<details class="study-dictionary" id="studyDictionary"><summary>完整释义与例句</summary><div class="dictionary-content"></div></details>';
   }
   function revealStudyDictionary(key){
     var details=$("studyDictionary");
