@@ -164,185 +164,348 @@
 
   /* ============ 音标（英式 IPA） ============ */
   var PHONETICS = {
-    meteorology:"/ˌmiːtiəˈrɒlədʒi/", mild:"/maɪld/", heating:"/ˈhiːtɪŋ/",
-    moderate:"/ˈmɒdərət/", warm:"/wɔːm/", thermal:"/ˈθɜːml/",
-    tropics:"/ˈtrɒpɪks/", arid:"/ˈærɪd/", moist:"/mɔɪst/", damp:"/dæmp/",
-    humid:"/ˈhjuːmɪd/", snowy:"/ˈsnəʊi/", frost:"/frɒst/", hail:"/heɪl/",
-    thaw:"/θɔː/", chill:"/tʃɪl/", freeze:"/friːz/", frigid:"/ˈfrɪdʒɪd/",
-    tremble:"/ˈtrembl/", shiver:"/ˈʃɪvə/", thunder:"/ˈθʌndə/",
-    lightning:"/ˈlaɪtnɪŋ/", stormy:"/ˈstɔːmi/", downpour:"/ˈdaʊnpɔː/",
-    rainfall:"/ˈreɪnfɔːl/", sprinkle:"/ˈsprɪŋkl/", rainbow:"/ˈreɪnbəʊ/",
-    shower:"/ˈʃaʊə/", celsius:"/ˈselsiəs/", temperature:"/ˈtemprətʃə/",
-    forecast:"/ˈfɔːkɑːst/", peak:"/piːk/", mount:"/maʊnt/",
-    mountain:"/ˈmaʊntən/", range:"/reɪndʒ/", ridge:"/rɪdʒ/", slope:"/sləʊp/",
+    atmosphere:"/ˈætməsfɪə/", hydrosphere:"/ˈhaɪdrəʊsfɪə/", lithosphere:"/ˈlɪθəʊˌsfɪə/",
+    oxygen:"/ˈɒksɪdʒən/", oxide:"/ˈɒksaɪd/", "carbon dioxide":"/ˌkɑːbən daɪˈɒksaɪd/",
+    hydrogen:"/ˈhaɪdrədʒən/", core:"/kɔː/", crust:"/krʌst/",
+    mantle:"/ˈmæntl/", longitude:"/ˈlɒndʒɪtjuːd/", latitude:"/ˈlætɪtjuːd/",
+    horizon:"/həˈraɪzən/", altitude:"/ˈæltɪtjuːd/", disaster:"/dɪˈzɑːstə/",
+    mishap:"/ˈmɪshæp/", catastrophic:"/ˌkætəˈstrɒfɪk/", calamity:"/kəˈlæmɪti/",
+    endanger:"/ɪnˈdeɪndʒə/", jeopardise:"/ˈdʒepədaɪz/", destructive:"/dɪˈstrʌktɪv/",
+    "el niño":"/el ˈniːnjəʊ/", greenhouse:"/ˈɡriːnhaʊs/", phenomenon:"/fɪˈnɒmɪnən/",
+    pebble:"/ˈpebəl/", magnet:"/ˈmæɡnɪt/", ore:"/ɔː/",
+    mineral:"/ˈmɪnərəl/", marble:"/ˈmɑːbəl/", quartz:"/kwɔːts/",
+    granite:"/ˈɡrænɪt/", gust:"/ɡʌst/", breeze:"/briːz/",
+    monsoon:"/mɒnˈsuːn/", gale:"/ɡeɪl/", hurricane:"/ˈhʌrɪkən/",
+    tornado:"/tɔːˈneɪdəʊ/", typhoon:"/ˌtaɪˈfuːn/", volcano:"/vɒlˈkeɪnəʊ/",
+    erupt:"/ɪˈrʌpt/", magma:"/ˈmæɡmə/", thermodynamic:"/ˌθɜːməʊdaɪˈnæmɪk/",
+    smog:"/smɒɡ/", fume:"/fjuːm/", mist:"/mɪst/",
+    tsunami:"/tsʊˈnɑːmi/", drought:"/draʊt/", flooding:"/ˈflʌdɪŋ/",
+    torrent:"/ˈtɒrənt/", earthquake:"/ˈɜːθkweɪk/", seismic:"/ˈsaɪzmɪk/",
+    avalanche:"/ˈævəlɑːntʃ/", terrain:"/teˈreɪn/", landscape:"/ˈlændskeɪp/",
+    continent:"/ˈkɒntɪnənt/", cave:"/keɪv/", cliff:"/klɪf/",
+    glacier:"/ˈɡlæsiə/", swamp:"/swɒmp/", delta:"/ˈdeltə/",
+    plain:"/pleɪn/", plateau:"/ˈplætəʊ/", oasis:"/əʊˈeɪsɪs/",
+    globe:"/ɡləʊb/", hemisphere:"/ˈhemɪsfɪə/", equator:"/ɪˈkweɪtə/",
+    arctic:"/ˈɑːktɪk/", antarctic:"/ænˈtɑːktɪk/", pole:"/pəʊl/",
+    polar:"/ˈpəʊlə/", axis:"/ˈæksɪs/", deteriorate:"/dɪˈtɪəriəreɪt/",
+    aggravate:"/ˈæɡrəveɪt/", degrade:"/dɪˈɡreɪd/", upgrade:"/ʌpˈɡreɪd/",
+    erode:"/ɪˈrəʊd/", mediterranean:"/ˌmedɪtəˈreɪniən/", atlantic:"/ətˈlæntɪk/",
+    pacific:"/pəˈsɪfɪk/", ocean:"/ˈəʊʃən/", marine:"/məˈriːn/",
+    navigation:"/ˌnævɪˈɡeɪʃən/", gulf:"/ɡʌlf/", beach:"/biːtʃ/",
+    coast:"/kəʊst/", shore:"/ʃɔː/", tide:"/taɪd/",
+    current:"/ˈkʌrənt/", brook:"/brʊk/", stream:"/striːm/",
+    source:"/sɔːs/", shallow:"/ˈʃæləʊ/", superficial:"/ˌsuːpəˈfɪʃəl/",
+    flat:"/flæt/", smooth:"/smuːð/", rough:"/rʌf/",
+    sandy:"/ˈsændi/", stony:"/ˈstəʊni/", vertical:"/ˈvɜːtɪkəl/",
+    steep:"/stiːp/", parallel:"/ˈpærəlel/", narrow:"/ˈnærəʊ/",
+    oceania:"/ˌəʊʃɪˈeɪnɪə/", mainland:"/ˈmeɪnlənd/", peninsula:"/pəˈnɪnsjʊlə/",
+    climate:"/ˈklaɪmɪt/", weather:"/ˈweðə/", meteorology:"/ˌmiːtiəˈrɒlədʒi/",
+    mild:"/maɪld/", heating:"/ˈhiːtɪŋ/", moderate:"/ˈmɒdərɪt/",
+    warm:"/wɔːm/", thermal:"/ˈθɜːməl/", tropics:"/ˈtrɒpɪks/",
+    arid:"/ˈærɪd/", moist:"/mɔɪst/", damp:"/dæmp/",
+    humid:"/ˈhjuːmɪd/", snowy:"/ˈsnəʊi/", frost:"/frɒst/",
+    hail:"/heɪl/", thaw:"/θɔː/", chill:"/tʃɪl/",
+    freeze:"/friːz/", frigid:"/ˈfrɪdʒɪd/", tremble:"/ˈtrembəl/",
+    shiver:"/ˈʃɪvə/", thunder:"/ˈθʌndə/", lightning:"/ˈlaɪtnɪŋ/",
+    stormy:"/ˈstɔːmi/", downpour:"/ˈdaʊnpɔː/", rainfall:"/ˈreɪnfɔːl/",
+    sprinkle:"/ˈsprɪŋkəl/", rainbow:"/ˈreɪnbəʊ/", shower:"/ˈʃaʊə/",
+    celsius:"/ˈselsiəs/", temperature:"/ˈtemprɪtʃə/", forecast:"/ˈfɔːkɑːst/",
+    peak:"/piːk/", mount:"/maʊnt/", mountain:"/ˈmaʊntɪn/",
+    range:"/reɪndʒ/", ridge:"/rɪdʒ/", slope:"/sləʊp/",
     valley:"/ˈvæli/", hillside:"/ˈhɪlsaɪd/", overlook:"/ˌəʊvəˈlʊk/",
     southern:"/ˈsʌðən/", southeast:"/ˌsaʊθˈiːst/", southwest:"/ˌsaʊθˈwest/",
     northeast:"/ˌnɔːθˈiːst/", northwest:"/ˌnɔːθˈwest/", eastern:"/ˈiːstən/",
-    oriental:"/ˌɔːriˈentl/", inevitable:"/ɪnˈevɪtəbl/", irreversible:"/ˌɪrɪˈvɜːsəbl/",
-    irregularly:"/ɪˈreɡjələli/", inappropriate:"/ˌɪnəˈprəʊpriət/", abnormal:"/æbˈnɔːml/",
-    sediment:"/ˈsedɪmənt/", silt:"/sɪlt/", muddy:"/ˈmʌdi/", clay:"/kleɪ/",
-    dirt:"/dɜːt/", rural:"/ˈrʊərəl/", suburb:"/ˈsʌbɜːb/", outskirts:"/ˈaʊtskɜːts/",
-    desolate:"/ˈdesələt/", distant:"/ˈdɪstənt/", adjacent:"/əˈdʒeɪsnt/",
-    toxic:"/ˈtɒksɪk/", pollution:"/pəˈluːʃn/", pollutant:"/pəˈluːtənt/",
+    oriental:"/ˌɔːriˈentl/", inevitable:"/ɪˈnevɪtəbəl/", irreversible:"/ˌɪrɪˈvɜːsɪbəl/",
+    irregularly:"/ɪˈreɡjʊləli/", inappropriate:"/ˌɪnəˈprəʊpriɪt/", abnormal:"/æbˈnɔːməl/",
+    sediment:"/ˈsedɪmənt/", silt:"/sɪlt/", muddy:"/ˈmʌdi/",
+    clay:"/kleɪ/", dirt:"/dɜːt/", rural:"/ˈrʊərəl/",
+    suburb:"/ˈsʌbɜːb/", outskirts:"/ˈaʊtskɜːts/", remote:"/rɪˈməʊt/",
+    desolate:"/ˈdesələt/", distant:"/ˈdɪstənt/", adjacent:"/əˈdʒeɪsənt/",
+    toxic:"/ˈtɒksɪk/", pollution:"/pəˈluːʃən/", pollutant:"/pəˈluːtənt/",
     contaminate:"/kənˈtæmɪneɪt/", geology:"/dʒiˈɒlədʒi/", border:"/ˈbɔːdə/",
-    margin:"/ˈmɑːdʒɪn/", fringe:"/frɪndʒ/", plate:"/pleɪt/", debris:"/ˈdebriː/",
-    crack:"/kræk/", gap:"/ɡæp/", splendid:"/ˈsplendɪd/", grand:"/ɡrænd/",
-    magnificent:"/mæɡˈnɪfɪsnt/", super:"/ˈsuːpə/", interesting:"/ˈɪntrəstɪŋ/",
-    dramatic:"/drəˈmætɪk/", wilderness:"/ˈwɪldənəs/", deforest:"/ˌdiːˈfɒrɪst/",
-    grove:"/ɡrəʊv/", granary:"/ˈɡrænəri/", eclipse:"/ɪˈklɪps/",
-    barren:"/ˈbærən/", fertile:"/ˈfɜːtaɪl/", fertilise:"/ˈfɜːtəlaɪz/",
+    margin:"/ˈmɑːdʒɪn/", fringe:"/frɪndʒ/", plate:"/pleɪt/",
+    debris:"/ˈdebriː/", crack:"/kræk/", gap:"/ɡæp/",
+    splendid:"/ˈsplendɪd/", grand:"/ɡrænd/", magnificent:"/mæɡˈnɪfɪsənt/",
+    super:"/ˈsuːpə/", interesting:"/ˈɪntrɪstɪŋ/", dramatic:"/drəˈmætɪk/",
+    wilderness:"/ˈwɪldənɪs/", desert:"/ˈdezət/", deforest:"/diːˈfɒrɪst/",
+    barren:"/ˈbærən/", fertile:"/ˈfɜːtaɪl/", fertilise:"/ˈfɜːtɪlaɪz/",
     solar:"/ˈsəʊlə/", lunar:"/ˈluːnə/", calendar:"/ˈkælɪndə/",
-    sunrise:"/ˈsʌnraɪz/", sunset:"/ˈsʌnset/", dusk:"/dʌsk/", heaven:"/ˈhevn/",
-    paradise:"/ˈpærədaɪs/", sunshine:"/ˈsʌnʃaɪn/", shade:"/ʃeɪd/",
-    shadow:"/ˈʃædəʊ/", shady:"/ˈʃeɪdi/", vapor:"/ˈveɪpə/", evaporate:"/ɪˈvæpəreɪt/",
-    circulate:"/ˈsɜːkjəleɪt/", precipitate:"/prɪˈsɪpɪteɪt/", reservoir:"/ˈrezəvwɑː/",
-    waterfall:"/ˈwɔːtəfɔːl/", fountain:"/ˈfaʊntən/", spring:"/sprɪŋ/", dew:"/djuː/",
-    pour:"/pɔː/", drain:"/dreɪn/", drip:"/drɪp/", drown:"/draʊn/", blow:"/bləʊ/",
-    puff:"/pʌf/", gush:"/ɡʌʃ/", dense:"/dens/", intensity:"/ɪnˈtensəti/",
-    intensive:"/ɪnˈtensɪv/", emerge:"/ɪˈmɜːdʒ/", flash:"/flæʃ/", float:"/fləʊt/",
-    environment:"/ɪnˈvaɪrənmənt/", surrounding:"/səˈraʊndɪŋ/", condition:"/kənˈdɪʃn/",
-    situation:"/ˌsɪtʃuˈeɪʃn/", nature:"/ˈneɪtʃə/", natural:"/ˈnætʃrəl/",
-    artificial:"/ˌɑːtɪˈfɪʃl/", synthetic:"/sɪnˈθetɪk/", petrol:"/ˈpetrəl/",
-    gas:"/ɡæs/", gasoline:"/ˈɡæsəliːn/", petroleum:"/pəˈtrəʊliəm/", carnivore:"/ˈkɑːnɪvɔː(r)/", herbivore:"/ˈhɜːbɪvɔː(r)/", apostrophe:"/əˈpɒstrəfi/", photosynthesis:"/ˌfəʊtəʊˈsɪnθəsɪs/", respire:"/rɪˈspaɪə/", dioxide:"/daɪˈɒksaɪd/", vegetation:"/ˌvedʒəˈteɪʃn/", perennial:"/pəˈreniəl/", botany:"/ˈbɒtəni/", ecology:"/iˈkɒlədʒi/", ecosystem:"/ˈiːkəʊsɪstəm/", "eco-friendly":"/ˌiːkəʊˈfrendli/", horticulture:"/ˈhɔːtɪkʌltʃə/", organism:"/ˈɔːɡənɪzəm/", genetics:"/dʒəˈnetɪks/", mutation:"/mjuːˈteɪʃn/", variation:"/ˌveəriˈeɪʃn/", diversity:"/daɪˈvɜːsəti/", hybridisation:"/ˌhaɪbrɪdaɪˈzeɪʃn/", classify:"/ˈklæsɪfaɪ/", reproduce:"/ˌriːprəˈdjuːs/", evolve:"/iˈvɒlv/", fluctuate:"/ˈflʌktʃueɪt/", fluctuant:"/ˈflʌktʃuənt/", reclaim:"/rɪˈkleɪm/", cultivate:"/ˈkʌltɪveɪt/", sow:"/səʊ/"
+    sunrise:"/ˈsʌnraɪz/", sunset:"/ˈsʌnset/", eclipse:"/ɪˈklɪps/",
+    dusk:"/dʌsk/", heaven:"/ˈhevən/", paradise:"/ˈpærədaɪs/",
+    sunshine:"/ˈsʌnʃaɪn/", shade:"/ʃeɪd/", shadow:"/ˈʃædəʊ/",
+    vapour:"/ˈveɪpə/", evaporate:"/ɪˈvæpəreɪt/", circulate:"/ˈsɜːkjʊleɪt/",
+    precipitate:"/prɪˈsɪpɪteɪt/", reservoir:"/ˈrezəvwɑː/", waterfall:"/ˈwɔːtəfɔːl/",
+    fountain:"/ˈfaʊntɪn/", spring:"/sprɪŋ/", dew:"/djuː/",
+    pour:"/pɔː/", drain:"/dreɪn/", drip:"/drɪp/",
+    drown:"/draʊn/", blow:"/bləʊ/", puff:"/pʌf/",
+    gush:"/ɡʌʃ/", dense:"/dens/", intensity:"/ɪnˈtensɪti/",
+    intensive:"/ɪnˈtensɪv/", emerge:"/ɪˈmɜːdʒ/", flash:"/flæʃ/",
+    float:"/fləʊt/", environment:"/ɪnˈvaɪrənmənt/", surrounding:"/səˈraʊndɪŋ/",
+    condition:"/kənˈdɪʃən/", situation:"/ˌsɪtʃuˈeɪʃən/", nature:"/ˈneɪtʃə/",
+    natural:"/ˈnætʃərəl/", artificial:"/ˌɑːtɪˈfɪʃəl/", synthetic:"/sɪnˈθetɪk/",
+    petrol:"/ˈpetrəl/", gas:"/ɡæs/", gasoline:"/ˈɡæsəliːn/",
+    petroleum:"/pəˈtrəʊliəm/", grove:"/ɡrəʊv/", granary:"/ˈɡrænəri/",
+    shady:"/ˈʃeɪdi/", carnivore:"/ˈkɑːnɪvɔː(r)/", herbivore:"/ˈhɜːbɪvɔː(r)/",
+    apostrophe:"/əˈpɒstrəfi/", photosynthesis:"/ˌfəʊtəʊˈsɪnθəsɪs/", respire:"/rɪˈspaɪə/",
+    dioxide:"/daɪˈɒksaɪd/", vegetation:"/ˌvedʒəˈteɪʃn/", perennial:"/pəˈreniəl/",
+    botany:"/ˈbɒtəni/", ecology:"/iˈkɒlədʒi/", ecosystem:"/ˈiːkəʊsɪstəm/",
+    "eco-friendly":"/ˌiːkəʊˈfrendli/", horticulture:"/ˈhɔːtɪkʌltʃə/", organism:"/ˈɔːɡənɪzəm/",
+    genetics:"/dʒəˈnetɪks/", mutation:"/mjuːˈteɪʃn/", variation:"/ˌveəriˈeɪʃn/",
+    diversity:"/daɪˈvɜːsəti/", hybridisation:"/ˌhaɪbrɪdaɪˈzeɪʃn/", classify:"/ˈklæsɪfaɪ/",
+    reproduce:"/ˌriːprəˈdjuːs/", evolve:"/iˈvɒlv/", fluctuate:"/ˈflʌktʃueɪt/",
+    fluctuant:"/ˈflʌktʃuənt/", reclaim:"/rɪˈkleɪm/", cultivate:"/ˈkʌltɪveɪt/",
+    sow:"/səʊ/"
   };
 
+  /* ============ 雅思词汇真经 Chapter 1 (P001-P020) ============ */
+  var IELTS_ZHENJING_P1_20 =
+"atmosphere\tn. 大气层，大气圈；气氛\tThe approaching examination created a tense atmosphere on the campus. 即将到来的考试在校园里制造了一种紧张气氛。\n"+
+"hydrosphere\tn. 水圈；大气中的水汽\tAll the water of the earth's surface is included in the hydrosphere. 地球表面的水都属于水圈的范畴。\n"+
+"lithosphere\tn. 岩石圈\tThe hydrosphere and the lithosphere together form the earth's surface. 水圈与岩石圈一起形成地球的表面。\n"+
+"oxygen\tn. 氧气\tHydrogen and oxygen are gases. 氢气和氧气是气体。\n"+
+"oxide\tn. 氧化物\tOxide is a part of our daily life. 氧化物是我们日常生活的一部分。\n"+
+"carbon dioxide\tn. 二氧化碳\tSoft drinks usually contain carbon dioxide. 软饮料中通常含有二氧化碳。\n"+
+"hydrogen\tn. 氢气\tTwo parts hydrogen, one part oxygen, you'll get water every time. 两份氢加一份氧，你就会得到水。\n"+
+"core\tn. 中心，核心；地核\tHe is the core of the working group. 他是这个工作小组的核心。\n"+
+"crust\tn. 地壳；外壳\tThe crust on the snow was thick enough for us to walk on it. 雪上冻结的那层冰很厚，足以让我们在上面行走。\n"+
+"mantle\tn. 地幔；斗篷，披风｜v. 覆盖\tParents often use mantles for their babies to keep warm. 父母经常用披风给婴儿御寒。\n"+
+"longitude\tn. 经度\tThe captain determines the latitude and longitude of his ship. 船长查明船的经纬度。\n"+
+"latitude\tn. 纬度\tOur position is 40 degrees north latitude. 我们的位置是北纬40度。\n"+
+"horizon\tn. 地平线；[~s] 眼界，见识\tI could see a ship on the horizon. 我看见地平线上有一艘轮船。\n"+
+"altitude\tn. 高度，海拔\tWe are currently flying at an altitude of 8,000 metres. 我们目前正在海拔8000米的高空飞行。\n"+
+"disaster\tn. 灾难\tThere was a great flood disaster in East China. 华东发生了严重的水灾。\n"+
+"mishap\tn. 小灾难\tA mishap prevented him from attending the routine company meeting. 他遇到点儿麻烦，没能来参加公司的例会。\n"+
+"catastrophic\tadj. 灾难性的\tIf the forecast had been wrong, the consequences could have been catastrophic. 如果这个预报是错误的，那么结果本可能会是灾难性的。\n"+
+"calamity\tn. 灾难，不幸的事\tA hurricane would be a calamity for this low-lying coastal region. 对于这片地势低洼的沿海地区，飓风会带来灾难。\n"+
+"endanger\tv. 使遭受危险，危及\tIf you work hard without rest, you will endanger your health. 你若辛勤工作而不休息，会把身体弄坏的。\n"+
+"jeopardise\tv. 危害，危及\tIf you are rude to the boss, your chances of success may be jeopardised. 如果你对老板没有礼貌，就有可能危害到你成功的机会。\n"+
+"destructive\tadj. 破坏性的，有害的\tJealousy is an extremely destructive emotion. 嫉妒是一种极具破坏性的情绪。\n"+
+"El Niño\tn. 厄尔尼诺现象\tWhat changed the equation that year was El Niño. 那年是厄尔尼诺现象打破了这种平衡。\n"+
+"greenhouse\tn. 温室，暖房\tThe flowers are grown in the greenhouse. 这些花是在温室里栽培的。\n"+
+"phenomenon\tn. 现象\tSnow is an almost unknown phenomenon in Egypt. 在埃及，雪几乎是种不为人知的现象。\n"+
+"pebble\tn. 鹅卵石\tThe boy put his hand into the money bag and drew out a pebble. 男孩把手伸进钱袋中，拿出了一粒鹅卵石。\n"+
+"magnet\tn. 磁铁，吸铁石\tHe picked all the pins up with a magnet. 他用磁铁捡起了所有的大头针。\n"+
+"ore\tn. 矿石；矿\tThis mountain area is rich in iron ore. 这片山区富含铁矿。\n"+
+"mineral\tn. 矿物，矿物质；矿产\tChina is rich in mineral resources. 中国的矿产资源丰富。\n"+
+"marble\tn. 大理石；（玩具）弹球\tThey used marble to build the steps. 他们用大理石修建台阶。\n"+
+"quartz\tn. 石英\tHave you bought the quartz clock? 你买那座石英钟了吗？\n"+
+"granite\tn. 花岗岩\tHis grave is made of granite. 他的墓是用花岗石造的。\n"+
+"gust\tn. 一阵狂风；（感情的）迸发\tA gust of wind blew the leaves off the trees. 一阵狂风把树叶从树上吹落。\n"+
+"breeze\tn. 微风，和风\tWe are enjoying the cool breeze that comes from the lake. 我们享受着湖面上吹来的凉爽微风。\n"+
+"monsoon\tn. 季风；雨季\tThe monsoon brings rain to us. 季风给我们带来了降雨。\n"+
+"gale\tn. 大风\tWe got our roof blown off in a gale last night. 昨夜的大风把我们的房顶给掀掉了。\n"+
+"hurricane\tn. 飓风；暴风\tThe hurricane flung their motorboat upon the rocks. 飓风把他们的摩托艇抛到岩石上。\n"+
+"tornado\tn. 龙卷风\tWhen a tornado touches the ground, it does a lot of damage. 当龙卷风到达地面时，会造成很大破坏。\n"+
+"typhoon\tn. 台风\tThe typhoon is gathering strength. 台风的风力正逐渐增强。\n"+
+"volcano\tn. 火山\tThe volcano erupted and two small towns were buried under metres of hot ash, mud and bits of molten rock. 这次火山爆发将两座小镇掩埋于数米厚炽热的火山灰、泥浆和熔岩碎块之下。\n"+
+"erupt\tv. 爆发，喷发；（斑疹等）突然出现\tHot lava erupted from the crust. 从地壳中喷发出了滚烫的熔岩。\n"+
+"magma\tn. 岩浆\tSome types of minerals are made when magma cools and solidifies. 有些类型的矿物是在岩浆冷却凝固的过程中形成的。\n"+
+"thermodynamic\tadj. 热力的；热力学的\tHis theory violates current thermodynamic laws. 他的理论违反了当前的热力学定律。\n"+
+"smog\tn. 烟雾，雾霾\tThe smog was so bad that schoolchildren were advised to stay indoors. 雾霾太严重，建议小学生们留在室内。\n"+
+"fume\tn. [~s]（难闻且常为有害的）烟，气体｜v. 冒烟；发怒\tPetrol fumes from cars are poisoning the atmosphere. 汽车排放的汽油烟气正在污染大气。\n"+
+"mist\tn. 薄雾；水汽；使视线模糊的东西\tShe could hardly recognise her son through a mist of tears. 她泪眼模糊，几乎不能认出自己的儿子。\n"+
+"tsunami\tn. 海啸\tA terrible tsunami followed the earthquake. 一场骇人的海啸跟随地震而来。\n"+
+"drought\tn. 干旱，旱灾\tMany areas in Africa have suffered severe drought this year. 今年，非洲的很多地区遭受了严重的干旱。\n"+
+"flooding\tn. 洪水泛滥\tSince the flooding began last month, 16 people have died statewide. 自上个月洪水暴发以来，全州已有16人死亡。\n"+
+"torrent\tn. 激流，洪流\tA torrent of water poured down the mountain. 激流从山上奔流而下。\n"+
+"earthquake\tn. 地震\tSeveral countries in eastern Europe are counting the losses caused by yesterday's earthquake. 东欧的几个国家正在统计昨天地震造成的人员伤亡。\n"+
+"seismic\tadj. 地震的，地震引起的\tThe discovery of seismic activity suggests geological activity could provide large amounts of heat and minerals. 地震活动的发现表明地质运动可以提供大量的热量和矿物质。\n"+
+"avalanche\tn. 雪崩\tYesterday's avalanche destroyed several trees. 昨天的雪崩毁坏了一些树木。\n"+
+"terrain\tn. 地形\tHe climbed a tree to view the surrounding terrain. 他爬上一棵树去查看周围的地形。\n"+
+"landscape\tn. 风景，地貌｜v. 对……进行景观美化\tThe trees and the mountains made the landscape very beautiful. 树木和山脉使风景变得很美。\n"+
+"continent\tn. 大陆；洲\tIt is generally thought that Columbus discovered the American continents. 人们通常认为是哥伦布发现了美洲大陆。\n"+
+"cave\tn. 洞穴，山洞\tThis cave was used by smugglers in the eighteenth century. 该洞穴曾在18世纪被走私者使用。\n"+
+"cliff\tn. 悬崖，峭壁\tThe narrow path leads to a wooden hut on the cliff. 这条狭窄的小径通向悬崖上的一个小木屋。\n"+
+"glacier\tn. 冰河，冰川\tThe glacier dislocated the great stones. 冰川使巨石脱离原位。\n"+
+"swamp\tn. 沼泽，湿地\tIn the swamp, we were beset by mosquitoes. 在沼泽地里，我们受到蚊子围攻。\n"+
+"delta\tn. 三角洲\tThe Nile Delta used to be a fertile land. 尼罗河三角洲曾是一片肥沃的土地。\n"+
+"plain\tn. 平原｜adj. 简朴的；明白的\tOnce there were 70 million buffalo roaming the Great Plains. 曾经有7000万头野牛在北美洲大平原上漫步。\n"+
+"plateau\tn. 高原\tThe atmosphere is thin on the plateau. 高原的空气稀薄。\n"+
+"oasis\tn. 绿洲；宜人之地\tOasis symbolises a hope in desert areas. 绿洲在沙漠地区象征着一种希望。\n"+
+"globe\tn. 球体；地球仪；[the ~] 地球\tThere are people in almost every habitable part of this globe. 地球上几乎每一处适于居住的地方都有人在。\n"+
+"hemisphere\tn. 半球\tIn the northern hemisphere, you can hardly see the Magellanic Clouds. 在北半球，你几乎看不到麦哲伦云。\n"+
+"equator\tn. 赤道\tThe equator is an imaginary line around the middle of the earth. 赤道是一条假想的环绕地球中部的线。\n"+
+"arctic\tadj. 极冷的；[A~] 北极的｜n. [the A~] 北极地区，北极\tThe polar bear's habitat is the icy waters of the Arctic. 北极熊的栖息地是冰冷的北极海域。\n"+
+"Antarctic\tadj. 南极的｜n. [the ~] 南极地区，南极洲\tBecause of the extreme cold, the environment in the Antarctic is uniquely fragile. 极度严寒造成了南极地区绝无仅有的脆弱环境。\n"+
+"pole\tn. （地）极；截然相反的两极之一\tEnglish is spoken from pole to pole. 英语在世界各地都通用。\n"+
+"polar\tadj. 极地的，近极地的；对立的\tIn these polar regions, the balance of nature has already been disrupted. 在南极地区和北极地区，大自然的平衡已被破坏。\n"+
+"axis\tn. 轴，轴线\tThe earth's axis is the line between the North and South Poles. 地轴是南北极之间的线。\n"+
+"deteriorate\tv. 恶化，变坏\tRelations between the two countries have deteriorated sharply in recent weeks. 最近几周，那两个国家间的关系严重恶化了。\n"+
+"aggravate\tv. 加重，加剧，使恶化\tGrief aggravated her illness. 痛苦加重了她的病。\n"+
+"degrade\tv. 降解；降低……的身份；使恶化，使退化\tA dishonest action like that will degrade you. 这样不诚实的行为有辱你的身份。\n"+
+"upgrade\tv. 使升级；提高，改善\tThe antivirus software should often be upgraded. 杀毒软件应当经常升级。\n"+
+"erode\tv. 侵蚀，腐蚀\tThe waves erode the rocks on the shore. 海浪侵蚀着岸边的岩石。\n"+
+"Mediterranean\tadj. 地中海的；地中海地区的｜n. 地中海；地中海地区\tThis dish is a cross between Asian and Mediterranean food. 这道菜融合了亚洲和地中海的风味。\n"+
+"Atlantic\tadj. 大西洋的｜n. [the ~] 大西洋\tThe Atlantic coast is within sight of the hotel. 从宾馆可以看见大西洋海岸。\n"+
+"pacific\tadj. 平静的，和平的；[P~] 太平洋的｜n. [the P~] 太平洋\tWhat a beautiful and pacific place this is! 这是一个多么美丽而平静的地方啊！\n"+
+"ocean\tn. 海洋；（五大洋之一的）洋\tThese creatures live in the depth of the Pacific Ocean. 这些生物生活在太平洋的深处。\n"+
+"marine\tadj. 海生的，海洋的；海事的｜n. 水兵\tIt is true that a lot of people like marine plants as their food. 确实有很多人喜欢食用海洋植物。\n"+
+"navigation\tn. 航行；航海\tNavigation is a game for brave people. 航海是勇敢者的游戏。\n"+
+"gulf\tn. 海湾\tThe gulf extends northward. 海湾向北方延伸。\n"+
+"beach\tn. 海滩，河滩\tThey walked along the beach, talking and laughing. 他们说说笑笑，沿着海滩散步。\n"+
+"coast\tn. 海岸，海滨\tHe is going to live by the coast for the sake of his health. 他为了自己的健康，打算到海滨地区居住。\n"+
+"shore\tn. （海、湖等大水域的）岸，滨\tHis ship pulled in to the shore at midnight. 他的船半夜时靠岸。\n"+
+"tide\tn. 趋势，潮流；潮汐\tThe gravitational attraction between the moon and the earth causes tides. 月亮与地球间的引力引起潮汐。\n"+
+"current\tn. 水流，潮流；电流；气流\tHe was swept away by the current. 他被激流卷走了。\n"+
+"brook\tn. 小河，溪\tBefore we drink at a brook, it is good to know its source. 溪畔畅饮前，最好知其源。\n"+
+"stream\tn. 小河，溪；流｜v. 流动，流出\tOn either bank of the stream stand rows of willow trees. 小河两岸柳树成行。\n"+
+"source\tn. 河的源头；根源\tI've heard from reliable sources that the company is in trouble. 我听到来源可靠的消息称，公司遇到了麻烦。\n"+
+"shallow\tadj. 浅的；肤浅的，浅薄的\tThe sea is shallow here. 这儿的海水很浅。\n"+
+"superficial\tadj. 表皮的，表层的\tSuperficial scratches can be easily removed. 表层的划痕是很容易去掉的。\n"+
+"flat\tadj. 平坦的；扁平的；单调的\tIn flat open country, there is plenty of grass for the cattle to feed on. 在开阔平坦的地区，有大量的青草供牛群食用。\n"+
+"smooth\tadj. 光滑的；平稳的；流畅的\tThe process of negotiation was not entirely smooth. 谈判的过程并不十分顺畅。\n"+
+"rough\tadj. 粗糙的；粗略的\tYou'd better give us a rough idea of your price. 您最好给我们一个粗略的价格。\n"+
+"sandy\tadj. 铺满沙的；含沙的\tWe walked across the fields on the sandy path. 我们踩着这条沙路穿过田野。\n"+
+"stony\tadj. 石头的；多石的\tThe ground in this part of the country is poor and stony. 该国这个地区的土地贫瘠多石。\n"+
+"vertical\tadj. 垂直的，直立的\tIn some places the cliff was almost vertical, and too dangerous to climb. 在一些地方，悬崖几乎是垂直的，非常危险，不能攀登。\n"+
+"steep\tadj. 陡峭的，陡直的\tA long steep path leads to a teahouse with a grand view of the sea. 一条长而陡的小径通向一家能看见壮阔海景的茶室。\n"+
+"parallel\tn. 平行线；相似之物；相似之处｜adj. 平行的｜v. 与……相似；比得上\tThere are few parallels between American football and European football. 美式足球（橄榄球）和欧洲足球之间几乎没有什么相似之处。\n"+
+"narrow\tadj. 狭窄的；有局限的｜n. [~s] 海峡｜v. 变窄\tThe only access to the garden is by a narrow path at the side of the house. 到花园去的唯一途径是走房屋侧面的一条窄窄的小路。\n"+
+"Oceania\tn. 大洋洲\tOceania is a separate landmass, but it is separated from Asia by very shallow water. 大洋洲是一块单独的陆地，但它与亚洲之间只隔着很浅的水域。\n"+
+"mainland\tn. 大陆，本土\tHawaii and Alaska are not on the mainland of the United States. 夏威夷和阿拉斯加不在美国本土上。\n"+
+"peninsula\tn. 半岛\tHis house is located on the tip of the peninsula. 他的房子位于半岛的顶端。\n"+
+"climate\tn. 气候；风气，思潮，环境\tThe current political climate in that country is favourable for foreign investment. 该国目前的政治环境有利于外国投资。\n"+
+"weather\tn. 天气，气象\tIn warm weather, you should wear clothing that is cool and comfortable. 天气温暖时，你应该穿凉快而舒适的衣服。\n"+
+"meteorology\tn. 气象学\tNowadays, few people like to study meteorology. 现在，很少有人愿意学气象学。\n"+
+"mild\tadj. 温和的；不严重的\tThe weather is mild today; it is neither hot nor cold. 今天的天气温暖舒适，不热也不冷。\n"+
+"heating\tn. 供暖；暖气装置\tThe workers are installing a heating system. 工人们正在安装供暖系统。\n"+
+"moderate\tadj. 适度的；温和的；中等的｜v. （使）缓和\tThe wind was strong all day, but it moderated in the evening. 一整天，风都刮得很厉害，但到傍晚时有所减弱了。\n"+
+"warm\tadj. 温暖的｜v. （使）变暖\tThe blood of a warm-blooded animal remains around the same temperature both on warm and cold days. 不论天气温暖还是寒冷，恒温动物的血都会保持基本不变的温度。\n"+
+"thermal\tadj. 热量的\tThe thermal energy has become more and more important. 热能变得越来越重要了。\n"+
+"tropics\tn. [the ~] 热带地区\tHe lives in the tropics. 他住在热带地区。\n"+
+"arid\tadj. 干燥的，干旱的；枯燥的\tIt is difficult to grow fruit in arid desert areas. 在干燥的沙漠地带栽培水果很困难。\n"+
+"moist\tadj. 潮湿的，湿润的\tHis eyes were moist with tears. 泪水润湿了他的眼睛。\n"+
+"damp\tadj. 潮湿的，湿气重的\tThe damp match won't strike. 这潮湿的火柴划不着。\n"+
+"humid\tadj. 潮湿的，湿热的\tThe milk powder has lumped together because my home is so humid. 我家太潮湿了，所以奶粉结块了。\n"+
+"snowy\tadj. 下雪多的；被雪覆盖的\tThe snowy weather lasted the whole time we were there. 我们在那儿的整段时间都是下雪的天气。\n"+
+"frost\tn. 霜；霜冻；严寒\tSweet potatoes decayed after the frost. 发生霜冻之后，甘薯烂掉了。\n"+
+"hail\tn. 雹，冰雹｜v. 赞扬；招呼；下雹\tIt hailed during the night. 夜间下了冰雹。\n"+
+"thaw\tv. 解冻，融解，融化｜n. 解冻时期\tThe sun thawed the ice and melted the snow. 阳光之下，冰消雪融。\n"+
+"chill\tv. （使）变冷；使恐惧｜n. 寒冷；害怕\tThe bad news cast a chill over the whole family. 这坏消息使全家人感到不寒而栗。\n"+
+"freeze\tv. 结冰｜n. 霜冻；严寒期\tThe weatherman predicted a freeze for tonight. 天气预报员预报今晚有霜冻。\n"+
+"frigid\tadj. 寒冷的\tHohhot is a frigid city in winter. 冬天的呼和浩特十分寒冷。\n"+
+"tremble\tv. 战栗，颤抖｜n. 战栗，颤抖\tThere was a tremble in her voice. 她的声音颤抖着。\n"+
+"shiver\tv. 颤抖，哆嗦，发抖\tShe shivered because she was worried and afraid. 她因担忧和害怕而发抖。\n"+
+"thunder\tn. 雷；雷声｜v. 打雷；轰隆隆地快速移动\tAn express train thundered through the station. 一辆快车轰隆隆地驶过车站。\n"+
+"lightning\tn. 闪电｜adj. 闪电般的，极快的\tDuring the storm, flashes of lightning appeared in the sky. 暴风雨中，道道闪电划过天空。\n"+
+"stormy\tadj. 有暴风雨的；争吵激烈的；（大海）波涛汹涌的\tOur ship was tossed about on the stormy sea. 我们的船在波涛汹涌的海面上颠簸。\n"+
+"downpour\tn. 倾盆大雨\tFor the past six hours, the downpour had been continuous. 过去的六个小时里，倾盆大雨持续不断。\n"+
+"rainfall\tn. 降雨量\tThere have been four years of below-average rainfall. 已经有四年降雨量低于平均值了。\n"+
+"sprinkle\tv. 撒，洒；下小雨｜n. 少量；小雨\tWe've only had a few sprinkles of rain recently. 近来，我们这里只下过几场小雨。\n"+
+"rainbow\tn. 虹，彩虹\tA rainbow is usually seen after a heavy rain. 彩虹通常在大雨之后出现。\n"+
+"shower\tn. 阵雨；（一）阵；淋浴\tThe weatherman predicts showers this afternoon. 气象预报员预报今天下午有阵雨。\n"+
+"Celsius\tadj. 摄氏的｜n. 摄氏温度\tThe maximum temperature in July may be 36 degrees Celsius. 7月的最高温度可能达到36摄氏度。\n"+
+"temperature\tn. 气温；体温；温度\tAfter the storm, there will be a sharp drop in temperature. 暴风雨过后，气温将骤降。\n"+
+"forecast\tn. 预测，预报｜v. 预测，预言\tThe recent statement of the president forecasts a change in the situation. 总统最近的一次讲话预示着形势将有所变化。\n"+
+"peak\tn. 山峰；顶点｜v. 达到最大值\tThe mountain peaks are covered with snow all year round. 山峰上终年覆盖着雪。\n"+
+"mount\tv. 渐渐增加；爬上，登上｜n. [M~] 山\tThe old lady can only mount the stairs with difficulty. 这位老妇人上楼梯十分艰难。\n"+
+"mountain\tn. 山，山岳，高山\tThe northern side of the mountain is almost vertical. 这座山的北坡几乎是垂直的。\n"+
+"range\tn. 山脉；范围\tA range of hills rose on our left. 山脉在我们左方出现。\n"+
+"ridge\tn. 山脊，山脉｜v. 使隆起\tThe sky above the ridge of the mountains brightened. 山脊上方的天空变得明亮起来。\n"+
+"slope\tv. 倾斜；有坡度｜n. 山坡；斜坡\tHe ran up the slope to the top of the hill. 他跑上斜坡，来到山顶。\n"+
+"valley\tn. 山谷，溪谷\tThe valley was hidden from view in the mist. 溪谷隐没在雾霭之中，看不见了。\n"+
+"hillside\tn. （小山的）山腰，山坡\tThe path steepened as they climbed the hillside. 他们顺着山坡往上爬，小径愈发陡峭。\n"+
+"overlook\tv. 俯瞰，远眺；未注意到\tThe house on the hill overlooks the village. 从小山上的房子可以俯瞰村庄。\n"+
+"southern\tadj. 南部的；南方的\tOnly in the southern part of Taiwan have I seen such scenery. 唯有在台湾南部我才见过这样的风景。\n"+
+"southeast\tn. 东南方；东南部｜adj. 东南方的；东南部的\tAustria lies to the southeast of Germany. 奥地利在德国的东南边。\n"+
+"southwest\tn. 西南方；西南部｜adj. 西南方的；西南部的\tIreland is in the southwest of the British Isles. 爱尔兰在不列颠群岛的西南部。\n"+
+"northeast\tn. 东北方；东北部｜adj. 东北方的；东北部的\tSnow in October is nothing strange in northeast China. 在中国东北部，10月下雪不是什么奇怪的事。\n"+
+"northwest\tn. 西北方；西北部｜adj. 西北方的；西北部的\tThere is a large hilly area in the northwest. 西北部有一大片丘陵地带。\n"+
+"eastern\tadj. 东部的；东方的\tThe eastern situation is similarly intense. 东部的情况同样紧张。\n"+
+"oriental\tadj. 东方的（尤指中国和日本的）\tShe has studied the cultures of oriental countries. 她研究过东方各国的文化。\n"+
+"inevitable\tadj. 不可避免的，必然的\tSuch a difficult operation may not succeed, but it's an inevitable gamble. 难度如此之大的手术可能会失败，但我们必须冒险一试。\n"+
+"irreversible\tadj. 不可逆转的；不可挽回的\tHe suffered irreversible brain damage from the incident. 他的大脑在事故中受伤，无法治愈。\n"+
+"irregularly\tadv. 不规则地；不合常规地\tThe patient is breathing irregularly. 病人的呼吸很不均匀。\n"+
+"inappropriate\tadj. 不合适的\tYour bright red coat would be quite inappropriate for a funeral. 你鲜艳的红大衣很不适合葬礼。\n"+
+"abnormal\tadj. 不正常的，反常的；变态的\tEl Niño will result in the abnormal weather. 厄尔尼诺现象将会导致异常的天气。\n"+
+"sediment\tn. 沉淀物；沉积物\tThe sediment of coffee will settle. 咖啡渣会沉淀下去。\n"+
+"silt\tn. 淤泥，泥沙｜v. （使）淤塞\tRiver sediments gradually silted up the harbour. 河流的沉积物逐渐使港口淤塞。\n"+
+"muddy\tadj. 泥泞的；浑浊的\tWe left the car and struck out along the muddy track. 我们下了车，开始沿着泥泞的小路前行。\n"+
+"clay\tn. 黏土，陶土\tBricks and dishes are made from various kinds of clay. 砖和盘子由各种黏土制成。\n"+
+"dirt\tn. 污垢，灰尘；[尤美] 泥土\tThe children were outside, playing happily in the dirt. 孩子们正在外面的泥土地里开心地玩耍。\n"+
+"rural\tadj. 农村的，乡村的；田园的\tThe disease occurs most frequently in rural areas. 那种疾病多见于农村地区。\n"+
+"suburb\tn. 郊区，郊外，近郊\tThey proposed setting up a school in the suburbs. 他们建议在郊区成立一所学校。\n"+
+"outskirts\tn. 郊区，市郊\tWe live on the outskirts of the city. 我们住在这座城市的郊区。\n"+
+"remote\tadj. 遥远的；偏僻的；疏远的\tShe came from a remote village. 她来自一个偏远的村子。\n"+
+"desolate\tadj. 荒凉的\tSo how should they escape from these desolate canyons? 那么他们要怎样逃出这些荒凉的峡谷呢？\n"+
+"distant\tadj. 疏远的；遥远的\tIt snows all year round in that distant little village. 那个遥远的小村落整年下雪。\n"+
+"adjacent\tadj. 邻近的，毗连的\tWe stayed in adjacent rooms. 我们待在相邻的房间。\n"+
+"toxic\tadj. 有毒的\tAll medicines are toxic. 所有药物都有毒性。\n"+
+"pollution\tn. 污染\tWaste water from the factory is the main cause of pollution in local rivers. 来自那家工厂的污水是造成当地河流污染的主要原因。\n"+
+"pollutant\tn. 污染物质\tCoal is a heavy pollutant. 煤是一种重污染物。\n"+
+"contaminate\tv. 弄脏，污染\tThe river was contaminated with waste. 这条河被垃圾污染了。\n"+
+"geology\tn. 地质学；地质状况\tHe devoted all his life to the research of the agricultural geology. 他把一生奉献给了农业地质学的研究事业。\n"+
+"border\tn. 边界；边界地区；镶边｜v. 和……毗邻；形成……的边界\tThe border incident led to the war between the two countries. 这一边境事件导致了两国交战。\n"+
+"margin\tn. 边缘；页边空白；余地\tThere is no margin for error in our plan. 我们的计划不容有误。\n"+
+"fringe\tn. 边缘；刘海儿｜adj. 次要的；非主流的\tWe feel it's pretty good and we also offer some good fringe benefits. 我们觉得这很不错，而且我们还提供一些很好的附加福利。\n"+
+"plate\tn. （地质学中的大陆）板块；盘\tIt is generally accepted that earthquakes are caused by two tectonic plates bumping into each other. 人们普遍认为，地震是由两块构造板块互相碰撞造成的。\n"+
+"debris\tn. 碎片，残骸\tWe are searching for his corpse among the debris after the explosion. 爆炸后，我们在瓦砾堆中寻找着他的尸体。\n"+
+"crack\tv. 破裂；发出爆裂声｜n. 裂缝；缝隙\tThe door opened just a crack. 这扇门只打开一条缝。\n"+
+"gap\tn. 缺口，裂缝；差距；空白\tThere are wide gaps in my knowledge of history. 我的历史知识很贫乏。\n"+
+"splendid\tadj. 极好的；壮观的\tYou're all doing a splendid job; keep up the good work! 你们干得都很出色，要坚持下去！\n"+
+"grand\tadj. 宏大的；豪华的，宏伟的；极好的\tHe was born in the purple and was brought up in the grand palace. 他出身于皇族，在宏伟的宫殿中长大。\n"+
+"magnificent\tadj. 壮丽的，宏伟的；令人印象深刻的\tThe king lived in this magnificent palace. 国王住在这座宏伟的宫殿里。\n"+
+"super\tadj. 超级的，极好的\tI've discovered a super restaurant near here! 我在附近发现一家超级棒的餐馆！\n"+
+"interesting\tadj. 有趣的；引人入胜的\tThere is an interesting programme on television tonight. 今天晚上有一档有趣的电视节目。\n"+
+"dramatic\tadj. 戏剧的；引人注目的\tShe made a dramatic speech at the meeting. 她在会上发表了激动人心的演说。\n"+
+"wilderness\tn. 荒野\tFrom his attic window, he looked out over a beautiful wilderness. 从阁楼的窗户望去，他看到一片美丽的荒野。\n"+
+"desert\tn. 沙漠｜v. 离弃，遗弃；擅离\tThe baby's mother deserted him soon after giving birth. 那个母亲生下他后不久就把他遗弃了。\n"+
+"deforest\tv. 毁掉……森林\tThe land is severely eroded as a result of widespread deforesting and intensive farming. 土地因乱砍滥伐和密集耕种而受到严重侵蚀。\n"+
+"barren\tadj. 贫瘠的，荒芜的；不结果实的\tThat remote barren land has blossomed into rich granaries. 过去的穷乡僻壤变成了富饶的谷仓。\n"+
+"fertile\tadj. 肥沃的，富饶的\tThere's enough to transform barren coral atolls into fertile groves. 这足以将贫瘠的环礁变成富饶的丛林。\n"+
+"fertilise\tv. 施肥于\tI fertilised the lawn and pulled out the weeds. 我为草坪施了肥又除了杂草。\n"+
+"solar\tadj. 太阳的，日光的\tThis toy is operated by solar energy. 这个玩具是太阳能驱动的。\n"+
+"lunar\tadj. 月亮的，月球的\tAll traditional Chinese festivals are lunar calendar festivals. 中国传统节日的时间都是按照阴历定的。\n"+
+"calendar\tn. 日历；历法\tThe Islamic calendar has fewer days than the Gregorian calendar. 伊斯兰历比公历的天数少。\n"+
+"sunrise\tn. 日出\tThe beauty of the sunrise is beyond description. 日出的美景难以描述。\n"+
+"sunset\tn. 日落\tBy sunset we had covered thirty miles. 到日落的时候，我们已经走了30英里。\n"+
+"eclipse\tn. 日食；月食\tIt will take about an hour to reach full eclipse stage. 要历时大约一个小时才能进入全食阶段。\n"+
+"dusk\tn. 黄昏，傍晚\tThe street lights go on at dusk. 街灯在黄昏时亮起来。\n"+
+"heaven\tn. 天堂；极乐（之地）；[the ~s] 天空\tOur week on the tropical island was heaven. 我们在那座热带小岛上待了一周，简直太开心了。\n"+
+"paradise\tn. 天堂；乐园，福地\tThis club is a sportsman's paradise. 这个俱乐部是运动爱好者的乐园。\n"+
+"sunshine\tn. 阳光，日光\tI was sitting in the garden, enjoying the sunshine. 我坐在庭院里，享受着阳光。\n"+
+"shade\tn. 阴影部分；背阴处｜v. 给……遮挡（光线）\tHe tried to shade his house with thick trees. 他试图用茂密的树木给房子遮阳。\n"+
+"shadow\tn. 影子，阴影\tThe willow's shadow falls on the lake. 垂柳的影子投在湖面上。\n"+
+"vapour\tn. 蒸气；水汽\tWhen water changes to water vapour, we say it evaporates. 当水变成水蒸气时，我们就称水蒸发了。\n"+
+"evaporate\tv. （使）蒸发；消失\tThe pool of water on the playground evaporated in the sun. 操场上的那摊水在阳光下蒸发了。\n"+
+"circulate\tv. （使）循环，（使）流通；（信息等）传播\tCirculating blood helps transfer the body heat out to the air. 循环的血液会促进体内的热量散到体外。\n"+
+"precipitate\tv. （水汽等）凝结；沉淀\tClouds usually precipitate as rain or snow. 云常会凝结成雨或雪。\n"+
+"reservoir\tn. 水库，蓄水池\tThis reservoir gives water to the whole city. 这座水库为全城提供用水。\n"+
+"waterfall\tn. 瀑布\tThey were filled with wonder at the new waterfall. 他们对新瀑布感到非常惊奇。\n"+
+"fountain\tn. 喷泉；源泉\tSocial life is the fountain of wisdom for writers. 社会生活是作家们智慧的源泉。\n"+
+"spring\tn. 春天；泉水\tIt can be quite windy there, especially in spring. 那里的天气相当多风，特别是在春季。\n"+
+"dew\tn. 露水\tDew dripped from the leaves. 露水从叶子上滴下来。\n"+
+"pour\tv. 倾泻；倒；（雨）倾盆而下\tTears poured from her eyes. 泪水从她眼中涌出。\n"+
+"drain\tv. 排空；（使）流出｜n. 耗竭\tThey drain the swamp and turn it into fertile land. 他们排干沼泽地的水，将它变成了肥沃的土地。\n"+
+"drip\tv. 滴出（液体）；滴下\tBe careful! Your paintbrush is dripping. 小心！你的漆刷正在往下滴漆。\n"+
+"drown\tv. （使）淹死；浸泡\tShe attempted to drown herself in the river. 她企图投河自尽。\n"+
+"blow\tv. 吹；（风）吹；吹动｜n. 用力的一击；打击，挫折\tNow, Peter, make a wish and blow out the candles. 彼得，现在许个愿，然后吹灭蜡烛。\n"+
+"puff\tv. 喷出；喘息｜n. （吹出的）一股，一缕\tDon't puff cigarette smoke in my face. 不要向我脸上喷烟。\n"+
+"gush\tv. 涌出｜n. 涌出\tIn a moment more, the crowd began to gush forth from the doors of the church. 过了一会儿，人群便开始从教堂的几扇门里蜂拥而出。\n"+
+"dense\tadj. 密集的；稠密的\tThere will be dense fog in northern parts of the country tomorrow. 该国北部地区明天将有浓雾。\n"+
+"intensity\tn. 强度；强烈\tI was surprised by the intensity of his anxiety. 我对他的强烈焦虑感到吃惊。\n"+
+"intensive\tadj. 加强的，集中的，密集的\tIntensive care in hospitals is given to the seriously ill. 在医院里，危重病人会得到加强护理。\n"+
+"emerge\tv. 浮现，露出；摆脱出来；暴露\tThe sun emerged from behind the clouds. 太阳从云后面露出来。\n"+
+"flash\tv. （使）闪光；（使）闪现；快速发送｜n. 闪光（灯）；闪现\tThe good news was flashed across the country. 这个好消息迅速传遍全国。\n"+
+"float\tv. 漂浮；飘浮\tThe smell of roses floated around. 玫瑰花的芳香在四周飘荡。\n"+
+"environment\tn. 自然环境；环境，周围状况\tAn increasing number of people are concerned about the pollution of the environment. 越来越多的人关心环境污染问题。\n"+
+"surrounding\tadj. 周围的，附近的\tThe polluted waste is often dumped unceremoniously, making the surrounding land infertile. 被污染的废料经常被随意倒掉，周边土地因此变得贫瘠。\n"+
+"condition\tn. 条件；情况，状态\tI had almost decided to accept their conditions at that time. 当时，我差不多已决定要接受他们的条件了。\n"+
+"situation\tn. 情况，处境，形势\tDue to poor management, they finally got into a difficult financial situation. 由于管理不善，他们最终陷入财政困境。\n"+
+"nature\tn. 大自然；本性；性质\tIn fact, nature is much better at recycling than we humans are. 事实上，自然界在循环利用方面比人类做得好很多。\n"+
+"natural\tadj. 自然的；天然的\tIt is natural that he should fall in love with such a beautiful girl. 他爱上如此美丽的姑娘，这是很自然的事。\n"+
+"artificial\tadj. 人造的\tThis fruit juice contains absolutely no artificial flavourings or colourings. 这种果汁绝不含人造调味品或色素。\n"+
+"synthetic\tadj. 人造的，合成的｜n. [~s] 合成物\tNylon is a synthetic material; it is not from nature. 尼龙是一种合成材料，不是天然物质。\n"+
+"petrol\tn. [英] 汽油\tMy new car really eats up petrol. 我的新汽车真是太耗油了。\n"+
+"gas\tn. 气体；[美] 汽油\tThere are reports that some gas stations have run out of gas. 有报道称，一些加油站的汽油已经用光了。\n"+
+"gasoline\tn. [美] 汽油\tThe price of gasoline is unstable. 汽油价格不稳定。\n"+
+"petroleum\tn. 石油\tPetroleum is an important natural resource. 石油是一种重要的自然资源。\n";
+
   /* ============ 种子词表 ============ */
-  var SEED =
-"meteorology\tn. 气象学\n"+
-"mild\tadj. 温和的\n"+
-"heating\tn. 供暖，加热\n"+
-"moderate\tadj. 适度的，中等的\n"+
-"warm\tadj. 温暖的\n"+
-"thermal\tadj. 热的，保暖的\n"+
-"tropics\tn. 热带\n"+
-"arid\tadj. 干旱的\n"+
-"moist\tadj. 潮湿的\n"+
-"damp\tadj. 潮湿的\n"+
-"humid\tadj. 湿润的\n"+
-"snowy\tadj. 多雪的\n"+
-"frost\tn. 霜；v. 结霜\n"+
-"hail\tn. 冰雹；v. 下冰雹\n"+
-"thaw\tv. 解冻，融化\n"+
-"chill\tn. 寒冷，寒意\n"+
-"freeze\tv. 结冰，冻结\n"+
-"frigid\tadj. 严寒的\n"+
-"tremble\tv. 颤抖\n"+
-"shiver\tv. 发抖\n"+
-"thunder\tn. 雷；v. 打雷\n"+
-"lightning\tn. 闪电\n"+
-"stormy\tadj. 暴风雨的\n"+
-"downpour\tn. 倾盆大雨\n"+
-"rainfall\tn. 降雨量\n"+
-"sprinkle\tv. 洒，下小雨\n"+
-"rainbow\tn. 彩虹\n"+
-"shower\tn. 阵雨，淋浴；v. 淋浴\n"+
-"Celsius\tn. 摄氏度\n"+
-"temperature\tn. 温度\n"+
-"forecast\tn. 预报\n"+
-"peak\tn. 山峰，顶峰\n"+
-"mount\tn. 山，山峰；v. 登上，安装\n"+
-"mountain\tn. 山，山脉\n"+
-"range\tn. 山脉，范围\n"+
-"ridge\tn. 山脊\n"+
-"slope\tn. 斜坡，山坡\n"+
-"valley\tn. 山谷\n"+
-"hillside\tn. 山坡\n"+
-"overlook\tv. 俯瞰，眺望\n"+
-"southern\tadj. 南方的\n"+
-"southeast\tn. 东南方\n"+
-"southwest\tn. 西南方\n"+
-"northeast\tn. 东北方\n"+
-"northwest\tn. 西北方\n"+
-"eastern\tadj. 东方的\n"+
-"oriental\tadj. 东方的\n"+
-"inevitable\tadj. 不可避免的\n"+
-"irreversible\tadj. 不可逆的\n"+
-"irregularly\tadv. 不规则地\n"+
-"inappropriate\tadj. 不合适的\n"+
-"abnormal\tadj. 异常的\n"+
-"sediment\tn. 沉积物\n"+
-"silt\tn. 淤泥\n"+
-"muddy\tadj. 泥泞的\n"+
-"clay\tn. 黏土\n"+
-"dirt\tn. 泥土，污垢\n"+
-"rural\tadj. 乡村的\n"+
-"suburb\tn. 郊区\n"+
-"outskirts\tn. 市郊\n"+
-"desolate\tadj. 荒凉的\n"+
-"distant\tadj. 遥远的\n"+
-"adjacent\tadj. 邻近的\n"+
-"toxic\tadj. 有毒的\n"+
-"pollution\tn. 污染\n"+
-"pollutant\tn. 污染物\n"+
-"contaminate\tv. 污染\n"+
-"geology\tn. 地质学\n"+
-"border\tn. 边界；v. 接壤\n"+
-"margin\tn. 边缘，页边\n"+
-"fringe\tn. 边缘，流苏\n"+
-"plate\tn. 板块，盘子\n"+
-"debris\tn. 碎片，残骸\n"+
-"crack\tn. 裂缝；v. 裂开\n"+
-"gap\tn. 缺口，差距\n"+
-"splendid\tadj. 壮丽的\n"+
-"grand\tadj. 宏伟的\n"+
-"magnificent\tadj. 壮观的\n"+
-"super\tadj. 极好的\n"+
-"interesting\tadj. 有趣的\n"+
-"dramatic\tadj. 戏剧性的，显著的\n"+
-"wilderness\tn. 荒野\n"+
-"deforest\tv. 砍伐森林\n"+
+  var SEED = IELTS_ZHENJING_P1_20 +
 "grove\tn. 小树林\n"+
 "granary\tn. 粮仓\n"+
-"eclipse\tn. 日食，月食\n"+
-"barren\tadj. 贫瘠的\n"+
-"fertile\tadj. 肥沃的\n"+
-"fertilise\tv. 施肥\n"+
-"solar\tadj. 太阳的\n"+
-"lunar\tadj. 月亮的\n"+
-"calendar\tn. 日历\n"+
-"sunrise\tn. 日出\n"+
-"sunset\tn. 日落\n"+
-"dusk\tn. 黄昏\n"+
-"heaven\tn. 天堂\n"+
-"paradise\tn. 乐园，天堂\n"+
-"sunshine\tn. 阳光\n"+
-"shade\tn. 阴凉处\n"+
-"shadow\tn. 影子\n"+
 "shady\tadj. 阴凉的\n"+
-"vapor\tn. 蒸气\n"+
-"evaporate\tv. 蒸发\n"+
-"circulate\tv. 循环，流通\n"+
-"precipitate\tv. 降水，沉淀\n"+
-"reservoir\tn. 水库\n"+
-"waterfall\tn. 瀑布\n"+
-"fountain\tn. 喷泉\n"+
-"spring\tn. 泉水，春天；v. 跳，跃\n"+
-"dew\tn. 露水\n"+
-"pour\tv. 倾倒，倒\n"+
-"drain\tv. 排水，流干；n. 下水道\n"+
-"drip\tv. 滴下\n"+
-"drown\tv. 溺水，淹死\n"+
-"blow\tv. 吹，刮；n. 打击\n"+
-"puff\tn. 一阵（气/烟）\n"+
-"gush\tv. 喷涌，涌出\n"+
-"dense\tadj. 稠密的\n"+
-"intensity\tn. 强度\n"+
-"intensive\tadj. 密集的，强化的\n"+
-"emerge\tv. 出现，浮现\n"+
-"flash\tn. 闪光；v. 闪烁\n"+
-"float\tv. 漂浮\n"+
-"environment\tn. 环境\n"+
-"surrounding\tn. 周围环境\n"+
-"condition\tn. 条件，状况\n"+
-"situation\tn. 情况，形势\n"+
-"nature\tn. 自然，本质\n"+
-"natural\tadj. 自然的\n"+
-"artificial\tadj. 人工的\n"+
-"synthetic\tadj. 合成的\n"+
-"petrol\tn. 汽油\n"+
-"gas\tn. 气体，汽油\n"+
-"gasoline\tn. 汽油\n"+
-"petroleum\tn. 石油\n"+
 "carnivore\tn. 食肉动物\n"+
 "herbivore\tn. 食草动物\n"+
 "apostrophe\tn. 撇号，省略号\n"+
@@ -424,6 +587,33 @@
       if(!w.updatedAt) w.updatedAt = Date.now();
     });
     if((state.settings.definitionStyleVersion||0)<2){ state.settings.definitionStyleVersion=2; changed=true; }
+    if((state.settings.ieltsZhenjingP1_20Version||0)<1){
+      var now = Date.now();
+      parseTxt(IELTS_ZHENJING_P1_20).forEach(function(item){
+        var word = item[0], def = item[1], example = item[2] || "", key = word.toLowerCase();
+        var ph = PHONETICS[key] || "";
+        if(key === "vapour" && !state.words[key] && state.words["vapor"]){
+          state.words[key] = state.words["vapor"];
+          delete state.words["vapor"];
+        }
+        if(state.words[key]){
+          state.words[key].word = word;
+          state.words[key].def = def;
+          state.words[key].phonetic = ph;
+          state.words[key].example = example;
+          state.words[key].exampleSource = example ? "saved" : "";
+          state.words[key].updatedAt = now;
+        } else {
+          state.words[key] = defaultWord(def, example);
+          state.words[key].word = word;
+          state.words[key].phonetic = ph;
+          state.words[key].updatedAt = now;
+        }
+      });
+      if(state.words["vapor"] && state.words["vapour"]) delete state.words["vapor"];
+      state.settings.ieltsZhenjingP1_20Version = 1;
+      changed = true;
+    }
     return changed;
   }
 
@@ -444,7 +634,7 @@
         if(m){ word = m[1]; def = m[2].trim(); } else { word = line; }
       }
       word = word.replace(/[.。,\s]+$/,"").trim();
-      if(!word || !/^[a-zA-Z][a-zA-Z\-' ]*$/.test(word)) continue;
+      if(!word || !/^[a-zA-Z\u00C0-\u024F][a-zA-Z\u00C0-\u024F\-' ]*$/.test(word)) continue;
       out.push([word, def, example]);
     }
     return out;
@@ -455,6 +645,7 @@
     for(var i=0;i<items.length;i++){
       var key = items[i][0].toLowerCase();
       state.words[key] = defaultWord(items[i][1],items[i][2]);
+      state.words[key].phonetic = PHONETICS[key] || "";
       state.words[key].updatedAt = 1;
       state.words[key].word = items[i][0];
     }
@@ -996,7 +1187,7 @@
   function submitQuickWord(){
     var display=$("quickWord").value.trim().replace(/[.。,\s]+$/g,""), def=$("quickDef").value.trim(), example=$("quickExample").value.trim();
     if(!display){ $("quickWord").focus(); return; }
-    if(!/^[a-zA-Z][a-zA-Z\-' ]*$/.test(display)){ $("quickToast").textContent="Enter an English word or phrase."; return; }
+    if(!/^[a-zA-Z\u00C0-\u024F][a-zA-Z\u00C0-\u024F\-' ]*$/.test(display)){ $("quickToast").textContent="Enter an English word or phrase."; return; }
     var key=display.toLowerCase(), existed=!!state.words[key];
     if(!existed){ state.words[key]=defaultWord(def,example); state.words[key].word=display; quickAdded++; }
     else {

@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "harvey-vocab-";
-const CACHE = CACHE_PREFIX + "v14";
+const CACHE = CACHE_PREFIX + "v15";
 const APP_SHELL = ["./背单词.html", "./manifest.webmanifest", "./vocabulary.css?v=2", "./ielts-vocabulary.js?v=4", "../module-nav.css", "../harvey-cloud.js?v=3"];
 
 self.addEventListener("install", event => {
