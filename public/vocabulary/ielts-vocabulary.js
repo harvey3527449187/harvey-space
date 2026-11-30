@@ -62,6 +62,30 @@
     ['run','ran','running'],['throw','threw','thrown'],['teach','taught'],['understand','understood'],['hear','heard','hears','hearing'],
     ['win','won','wins','winning'],['lie','lay','lain','lies','lying'],['lay','laid','lays','laying'],['tie','ties','tying','tied'],
     ['study','studied','studies','studying'],['carry','carried','carries','carrying'],['cut','cuts','cutting'],['learn','learnt','learned','learns','learning'],
+    ['arise','arose','arisen','arises','arising'],['begin','began','begun','begins','beginning'],['bend','bent','bends','bending'],
+    ['bind','bound','binds','binding'],['bleed','bled','bleeds','bleeding'],['blow','blew','blown','blows','blowing'],
+    ['breed','bred','breeds','breeding'],['burn','burnt','burned','burns','burning'],['choose','chose','chosen','chooses','choosing'],
+    ['cling','clung','clings','clinging'],['creep','crept','creeps','creeping'],['deal','dealt','deals','dealing'],
+    ['dig','dug','digs','digging'],['drink','drank','drunk','drinks','drinking'],['dwell','dwelt','dwelled','dwells','dwelling'],
+    ['flee','fled','flees','fleeing'],['fling','flung','flings','flinging'],['fly','flew','flown','flies','flying'],
+    ['forbid','forbade','forbidden','forbids','forbidding'],['forget','forgot','forgotten','forgets','forgetting'],
+    ['forgive','forgave','forgiven','forgives','forgiving'],['freeze','froze','frozen','freezes','freezing'],
+    ['grind','ground','grinds','grinding'],['hang','hung','hangs','hanging'],['hide','hid','hidden','hides','hiding'],
+    ['kneel','knelt','kneels','kneeling'],['lean','leant','leaned','leans','leaning'],['leap','leapt','leaped','leaps','leaping'],
+    ['lend','lent','lends','lending'],['light','lit','lighted','lights','lighting'],['prove','proved','proven','proves','proving'],
+    ['ride','rode','ridden','rides','riding'],['ring','rang','rung','rings','ringing'],['shake','shook','shaken','shakes','shaking'],
+    ['shine','shone','shines','shining'],['shoot','shot','shoots','shooting'],['shrink','shrank','shrunk','shrinks','shrinking'],
+    ['sing','sang','sung','sings','singing'],['sink','sank','sunk','sinks','sinking'],['sleep','slept','sleeps','sleeping'],
+    ['slide','slid','slides','sliding'],['sow','sowed','sown','sows','sowing'],['speed','sped','speeds','speeding'],
+    ['spend','spent','spends','spending'],['spin','spun','spins','spinning'],['spoil','spoilt','spoiled','spoils','spoiling'],
+    ['spring','sprang','sprung','springs','springing'],['steal','stole','stolen','steals','stealing'],['stick','stuck','sticks','sticking'],
+    ['sting','stung','stings','stinging'],['strike','struck','strikes','striking'],['strive','strove','striven','strives','striving'],
+    ['swear','swore','sworn','swears','swearing'],['sweep','swept','sweeps','sweeping'],['swell','swelled','swollen','swells','swelling'],
+    ['swim','swam','swum','swims','swimming'],['swing','swung','swings','swinging'],['tread','trod','trodden','treads','treading'],
+    ['undergo','underwent','undergone','undergoes','undergoing'],['undertake','undertook','undertaken','undertakes','undertaking'],
+    ['uphold','upheld','upholds','upholding'],['wake','woke','woken','wakes','waking'],['weave','wove','woven','weaves','weaving'],
+    ['weep','wept','weeps','weeping'],['withdraw','withdrew','withdrawn','withdraws','withdrawing'],['withstand','withstood','withstands','withstanding'],
+    ['wind','wound','winds','winding'],['wring','wrung','wrings','wringing'],['die','died','dies','dying'],
   ]) for(const form of forms)verbForms.set(form,verb);
 
   const nounForms = new Map();
@@ -92,19 +116,85 @@
     crises:'crisis',theses:'thesis',hypotheses:'hypothesis',criteria:'criterion',phenomena:'phenomenon',
     indices:'index',vertices:'vertex',matrices:'matrix',bacteria:'bacterium',fungi:'fungus'})) nounForms.set(plural,singular);
   const fixedPlurals=/\b(?:in terms of|in other words|human resources|natural resources|take turns|make amends|make ends meet|with regards to|come to terms with)\b/;
+  const protectedWords = new Set(`
+    species series means news lens chaos focus status campus virus plus thus basis crisis analysis thesis bias
+    atlas canvas gas grass glass class mass pass stress process access excess success progress address press
+    express witness business harness wilderness hundreds hundred sacred wicked naked beloved alleged designated
+    sophisticated complicated isolated dedicated advanced balanced limited detailed skilled crowded concerned
+    interested involved related united married retired experienced educated talented gifted renowned abandoned
+    unexpected unprecedented widespread inbred red bed shed sled speed need seed feed weed breed bleed creed
+    greed exceed proceed succeed indeed heed steed tweed string spring bring ring sing wing king thing swing
+    sting cling fling sling wring ceiling sibling seedling sapling darling sterling shilling dwelling offspring
+    morning evening nothing something anything everything building clothing drawing during finding following
+    hearing leading living meaning meeting missing moving past reading recording remaining setting standing
+    training understanding writing towards afterwards backwards forwards upwards downwards always perhaps
+    besides across whereas unless until clothes trousers scissors glasses premises outskirts headquarters
+    surroundings belongings savings earnings findings proceedings workings ratings
+  `.trim().split(/\s+/));
+  const singleLDouble = new Set('compel propel expel repel dispel rebel excel control patrol enrol extol cancel travel label level model panel channel tunnel funnel marvel rival signal spiral total equal pedal metal medal fulfil instil distil annul'.split(' '));
+  const silentEStem = /(?:at|iz|is|yz|ys|iv|av|ov|ev|uc|ac|nc|rc|rg|lv|rv|ns|rs|ps|bl|cl|dl|fl|gl|kl|pl|tl|zl|tur|sur|cur|dur|jur|gur|pir|quir|plet|cret|pos|clos|caus|paus|fus|cus|eas|chas|phras|eras|rod|vad|grad|clin|fin|min|bin|lin|vok|strok|smok|escap|shap|scop|slop|manag|damag|engag|courag|packag|salvag|leverag|averag|forag|ravag|judg|bridg|pledg|lodg|dredg|seiz|squeez|amaz|gaz|graz|blaz|compil|reconcil|profil|smil|exil|til|pil|fil)$/;
   function singularNoun(word){
-    return nounForms.get(word)||(/ities$/.test(word)?word.slice(0,-3)+'y':
-      /nesses$/.test(word)?word.slice(0,-2):/(?:ations|ments|ships|isms|ists)$/.test(word)?word.slice(0,-1):word);
+    if(protectedWords.has(word)) return word;
+    if(nounForms.has(word)) return nounForms.get(word);
+    if(/ities$/.test(word) && word.length>=6) return word.slice(0,-3)+'y';
+    if(/nesses$/.test(word)) return word.slice(0,-2);
+    if(/(?:ations|ments|ships|isms|ists)$/.test(word)) return word.slice(0,-1);
+    return word;
+  }
+  function lemmatizeWord(word){
+    if(!word || protectedWords.has(word)) return word;
+    if(verbForms.has(word)) return verbForms.get(word);
+    if(nounForms.has(word)) return nounForms.get(word);
+    if(word.length<4) return word;
+    // -ies -> -y (e.g. applies -> apply, categories -> category)
+    if(/ies$/.test(word) && word.length>=5) return word.slice(0,-3)+'y';
+    // -ied -> -y (e.g. applied -> apply, verified -> verify)
+    if(/ied$/.test(word) && word.length>=5) return word.slice(0,-3)+'y';
+    // -es after ch/sh/x/z/ss (e.g. reaches -> reach, establishes -> establish)
+    if(/(?:ch|sh|x|z|ss)es$/.test(word) && word.length>=5) return word.slice(0,-2);
+    // -s (3rd person singular or regular plural)
+    if(word.endsWith('s') && !/(?:ss|us|is|os|as|ics|ous|ness|less|sis|tis|xis)$/.test(word)){
+      return word.slice(0,-1);
+    }
+    // -ed (regular past tense / past participle)
+    if(word.endsWith('ed') && word.length>=5 && !/eed$/.test(word)){
+      const dbl = /^(.+?)([bcdfghjklmnpqrstvwxyz])\2ed$/.exec(word);
+      if(dbl){
+        const ch = dbl[2];
+        const singleStem = dbl[1] + ch;
+        if(ch==='s' || ch==='f' || ch==='z' || ch==='c') return word.slice(0,-2);
+        if(ch==='l') return singleLDouble.has(singleStem) ? singleStem : word.slice(0,-2);
+        return singleStem;
+      }
+      const stem = word.slice(0,-2);
+      if(silentEStem.test(stem)) return stem + 'e';
+      return stem;
+    }
+    // -ing (present participle)
+    if(word.endsWith('ing') && word.length>=6){
+      const dbl = /^(.+?)([bcdfghjklmnpqrstvwxyz])\2ing$/.exec(word);
+      if(dbl){
+        const ch = dbl[2];
+        const singleStem = dbl[1] + ch;
+        if(ch==='s' || ch==='f' || ch==='z' || ch==='c') return word.slice(0,-3);
+        if(ch==='l') return singleLDouble.has(singleStem) ? singleStem : word.slice(0,-3);
+        return singleStem;
+      }
+      const stem = word.slice(0,-3);
+      if(silentEStem.test(stem)) return stem + 'e';
+      return stem;
+    }
+    return word;
   }
   const ambiguous = new Set('building clothing drawing during evening finding following hearing involved leading left living meaning meeting missing moving past related reading recording remaining setting standing training understanding writing'.split(' '));
   function baseTerm(value) {
     const parts=value.split(' ');
     const particles=/^(?:about|across|ahead|along|apart|around|away|back|behind|by|down|for|from|in|into|of|off|on|out|over|through|to|together|up|with)$/;
-    if(parts.length>2 && /^(?:has|have|had)$/.test(parts[0]) && verbForms.has(parts[1]))parts.shift();
+    if(parts.length>2 && /^(?:has|have|had)$/.test(parts[0]) && (verbForms.has(parts[1]) || /(?:ed|en)$/.test(parts[1])))parts.shift();
     const first=parts[0];
     if(!ambiguous.has(first) || (parts.length>1 && particles.test(parts[1]) && !/^(?:involved|related)$/.test(first))){
       const noun=singularNoun(first);
-      parts[0]=parts.length===1 && noun!==first ? noun : verbForms.get(first)||first;
+      parts[0]=parts.length===1 && noun!==first ? noun : lemmatizeWord(first);
     }
     return (fixedPlurals.test(parts.join(' '))?parts:parts.map(singularNoun)).join(' ');
   }
@@ -152,10 +242,99 @@
     return response.text();
   }
 
+  const abbrevEnd = /\b(?:Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St|Fig|No|Vol|vs|etc|e\.g|i\.e|al|Jan|Feb|Mar|Apr|Aug|Sept|Oct|Nov|Dec)\.$/i;
+  function endsSentence(text){
+    const t = String(text||'').trim();
+    return /[.!?]["”’')\]]*$/.test(t) && !abbrevEnd.test(t.replace(/["”’')\]]+$/,''));
+  }
+  function sameColumnFlow(prevLine, nextLine){
+    if(!prevLine || !nextLine) return false;
+    const [pL,pT,pW,pH] = prevLine;
+    const [nL,nT,nW,nH] = nextLine;
+    if(nT < pT - 4) return false;
+    const vGap = nT - pT;
+    const maxGap = Math.max(pH||12, nH||12, 12) * 2.5;
+    if(vGap > maxGap) return false;
+    const leftClose = Math.abs(nL - pL) < 90;
+    const rightClose = Math.abs((nL + nW) - (pL + pW)) < 90;
+    const overlap = Math.min(pL + pW, nL + nW) - Math.max(pL, nL);
+    return leftClose || rightClose || overlap > 40;
+  }
+  function joinPdfLines(texts){
+    let out = '';
+    for(const raw of texts){
+      const t = String(raw||'').trim();
+      if(!t) continue;
+      if(!out){ out = t; continue; }
+      if(/[a-zA-Z]-$/.test(out) && /^[a-z]/.test(t)){
+        out = out.slice(0,-1) + t;
+      } else {
+        out += ' ' + t;
+      }
+    }
+    return out.replace(/\s+/g, ' ').trim();
+  }
+  function extractFullSentence(page, startIndex, endIndex, selection){
+    const pageLines = page?.lines;
+    if(!Array.isArray(pageLines) || !pageLines.length) return '';
+    let lo = Math.max(0, startIndex);
+    let hi = Math.min(pageLines.length - 1, endIndex);
+    for(let steps = 0; steps < 8 && lo > 0; steps++){
+      if(!sameColumnFlow(pageLines[lo - 1], pageLines[lo])) break;
+      const prevText = String(pageLines[lo - 1][4] || '').trim();
+      if(!prevText || endsSentence(prevText)) break;
+      lo--;
+    }
+    for(let steps = 0; steps < 8 && hi < pageLines.length - 1; steps++){
+      const curText = String(pageLines[hi][4] || '').trim();
+      if(endsSentence(curText)) break;
+      if(!sameColumnFlow(pageLines[hi], pageLines[hi + 1])) break;
+      hi++;
+    }
+    const prefix = joinPdfLines(pageLines.slice(lo, startIndex).map(l => l[4]));
+    const middle = joinPdfLines(pageLines.slice(startIndex, endIndex + 1).map(l => l[4]));
+    const suffix = joinPdfLines(pageLines.slice(endIndex + 1, hi + 1).map(l => l[4]));
+    const full = joinPdfLines([prefix, middle, suffix]);
+    if(!full) return '';
+    // Locate the marked span inside `full`
+    let targetAt = prefix ? prefix.length + 1 : 0;
+    let targetEnd = Math.min(full.length, targetAt + middle.length);
+    if(selection){
+      const selLower = selection.toLowerCase();
+      const near = full.toLowerCase().indexOf(selLower, Math.max(0, targetAt - 10));
+      if(near >= 0 && near <= targetEnd + 20){
+        targetAt = near;
+        targetEnd = near + selLower.length;
+      }
+    }
+    // Find sentence start before targetAt
+    let sentStart = 0;
+    const boundaryRe = /([.!?]["”’')\]]*)\s+(?=[A-Z0-9"“‘'(])/g;
+    let m;
+    while((m = boundaryRe.exec(full)) !== null){
+      const beforeEnd = full.slice(Math.max(0, m.index - 10), m.index + 1);
+      if(abbrevEnd.test(beforeEnd)) continue;
+      const nextStart = m.index + m[0].length;
+      if(nextStart <= targetAt) sentStart = nextStart;
+      else break;
+    }
+    // Find sentence end after targetEnd
+    let sentEnd = full.length;
+    const endRe = /[.!?]["”’')\]]*(?=\s|$)/g;
+    endRe.lastIndex = targetEnd;
+    while((m = endRe.exec(full)) !== null){
+      const beforeEnd = full.slice(Math.max(0, m.index - 10), m.index + 1);
+      if(abbrevEnd.test(beforeEnd)) continue;
+      sentEnd = m.index + m[0].length;
+      break;
+    }
+    return full.slice(sentStart, sentEnd).trim();
+  }
+
   function legacySelections(page,rectangles){
     return (Array.isArray(rectangles)?rectangles:[]).flatMap(({x,y,w,h})=>{
       if(![x,y,w,h].every(Number.isFinite)||w<=0||h<=0)return [];
-      const lines=(page?.lines||[]).flatMap(([left,top,width,height,text])=>{
+      const lines=(page?.lines||[]).flatMap(([left,top,width,height,text], idx)=>{
         if(!width||!height||top+height/2<y||top+height/2>y+h)return [];
         const from=Math.max(0,(x-left)/width),to=Math.min(1,(x+w-left)/width);
         if(to<=from)return [];
@@ -163,9 +342,13 @@
           const center=(match.index+match[0].length/2)/text.length;
           return center>=from && center<=to;
         });
-        return words.length?[{text:words.map(match=>match[0]).join(' '),example:text.trim()}]:[];
+        return words.length?[{index:idx,text:words.map(match=>match[0]).join(' '),example:text.trim()}]:[];
       });
-      return lines.length?[{text:lines.map(line=>line.text).join(' '),example:lines.map(line=>line.example).join(' ')}]:[];
+      if(!lines.length) return [];
+      const text = lines.map(line=>line.text).join(' ');
+      const fullExample = extractFullSentence(page, lines[0].index, lines[lines.length - 1].index, text) ||
+        lines.map(line=>line.example).join(' ');
+      return [{text, example: fullExample}];
     });
   }
 
@@ -194,7 +377,10 @@
       for (const marks of batches.values()) {
         marks.sort((a, b) => a.page - b.page || a.index - b.index);
         const selection = marks.map(({text}) => text.trim()).join(' ').replace(/-\s+(?=[a-z])/gi, '-');
-        const example = marks.map(({line}) => line.trim()).join(' ').replace(/\s+/g, ' ');
+        const firstPage = marks[0].page;
+        const samePageMarks = marks.filter(m => m.page === firstPage);
+        const fullExample = extractFullSentence(paper[firstPage], samePageMarks[0].index, samePageMarks[samePageMarks.length - 1].index, selection);
+        const example = fullExample || marks.map(({line}) => line.trim()).join(' ').replace(/\s+/g, ' ');
         const item=asEntry({text:selection,example,source});
         if(item)items.push(item);
         else skipped++;
@@ -341,5 +527,5 @@
     word, def, example, source: `Cambridge IELTS ${edition} · Test ${test} · Reading Passage ${passage}`,
   }));
 
-  window.IeltsVocabulary = {savedHighlights, phrases};
+  window.IeltsVocabulary = {savedHighlights, phrases, baseTerm};
 })();

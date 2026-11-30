@@ -303,6 +303,50 @@ button:disabled { cursor: default; }
 .audio-btn { display: inline-flex; justify-content: center; align-items: center; font-size: 0.8rem; font-weight: 650; }
 .audio-btn:hover, .icon-btn:hover { border-color: rgba(225, 29, 72, 0.35); transform: translateY(-1px); }
 
+.quiz-context {
+  width: 100%;
+  margin: 0.35rem 0 0;
+  padding: 0.72rem 0.95rem;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--sheet);
+  color: var(--ink-soft, var(--ink));
+  font-size: 0.92rem;
+  line-height: 1.65;
+  text-align: left;
+  overflow-wrap: break-word;
+}
+
+.quiz-context-hit {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+  padding: 0.04em 0.28em;
+  border-radius: 5px;
+}
+
+.quiz-context-below {
+  margin-top: 0.75rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--card);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+}
+
+.quiz-context-below .quiz-context {
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-size: 0.9rem;
+  line-height: 1.65;
+}
+
 .quiz-options {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

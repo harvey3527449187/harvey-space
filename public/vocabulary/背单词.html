@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="vocabulary.css?v=2">
+<link rel="stylesheet" href="vocabulary.css?v=3">
 <link rel="stylesheet" href="../module-nav.css?v=20261130-3">
   <script src="../module-sync.js?v=20261130-3"></script>
 <title>Vocabulary · Harvey Space</title>
@@ -156,7 +156,7 @@
   </dialog>
 
 <script src="../harvey-cloud.js?v=4"></script>
-<script src="ielts-vocabulary.js?v=4"></script>
+<script src="ielts-vocabulary.js?v=5"></script>
 <script>
 (function(){
   "use strict";
@@ -849,19 +849,84 @@
   function isPhrase(key){ return /\s/.test(key.trim()); }
   function studyKeys(){ return Object.keys(state.words).filter(function(key){ return (mode!=="spell" && includePhrases) || !isPhrase(key); }); }
 
+  function mergeWordProgress(target, source){
+    if(!source || target===source) return;
+    if((source.repetition||0) > (target.repetition||0) || (!target.lastReview && source.lastReview)){
+      target.repetition = source.repetition||0;
+      target.interval = source.interval||0;
+      target.easiness = source.easiness||2.5;
+      target.due = source.due || target.due;
+      target.lapses = Math.max(target.lapses||0, source.lapses||0);
+      target.lastReview = source.lastReview || target.lastReview;
+    }
+    if(hasChinese(source.def) && !hasChinese(target.def)) target.def = source.def;
+    else if(!target.def && source.def) target.def = source.def;
+    if(!target.phonetic && source.phonetic) target.phonetic = source.phonetic;
+    if(!target.audio && source.audio) target.audio = source.audio;
+    if(source.example && (!target.example || source.example.length > target.example.length)){
+      target.example = source.example;
+      target.exampleSource = source.exampleSource || "saved";
+    }
+    if(!target.readingSource && source.readingSource) target.readingSource = source.readingSource;
+    if(!target.ieltsForm && source.ieltsForm) target.ieltsForm = source.ieltsForm;
+  }
+  function normalizeExistingWordForms(){
+    var lemmatize = window.IeltsVocabulary && window.IeltsVocabulary.baseTerm;
+    if(typeof lemmatize !== "function") return false;
+    var changed = false;
+    var keys = Object.keys(state.words || {});
+    keys.forEach(function(key){
+      var w = state.words[key];
+      if(!w || !w.readingSource || w.definitionSource === "manual" || isPhrase(key)) return;
+      var base = lemmatize(key);
+      if(!base || base === key) return;
+      if(Object.hasOwn(state.words, base)){
+        mergeWordProgress(state.words[base], w);
+        if(!state.words[base].ieltsForm) state.words[base].ieltsForm = w.ieltsForm || key;
+        state.words[base].updatedAt = Date.now();
+        delete state.words[key];
+      } else {
+        w.word = base;
+        if(!w.ieltsForm) w.ieltsForm = key;
+        if(w.definitionSource !== "manual" && !hasChinese(w.def)) w.def = "";
+        w.updatedAt = Date.now();
+        state.words[base] = w;
+        delete state.words[key];
+      }
+      if(state.studyPlan){
+        ["keys","earlyKeys","earlyDone"].forEach(function(listName){
+          if(!Array.isArray(state.studyPlan[listName])) return;
+          state.studyPlan[listName] = Array.from(new Set(state.studyPlan[listName].map(function(k){ return k===key ? base : k; })));
+        });
+      }
+      changed = true;
+    });
+    return changed;
+  }
+
   function addIeltsEntries(items){
     var added = [], changed = false, remapped = false;
     items.forEach(function(item){
       var word = Object.hasOwn(state.words,item.word) ? state.words[item.word] : null;
-      if(!word && item.form && item.form!==item.word && Object.hasOwn(state.words,item.form)){
+      if(item.form && item.form!==item.word && Object.hasOwn(state.words,item.form)){
         var previous = state.words[item.form];
-        if(previous.readingSource===item.source && previous.definitionSource!=="manual"){
-          word = state.words[item.word] = previous;
-          word.word = item.word;
-          delete state.words[item.form];
-          word.updatedAt = Date.now();
-          changed = true;
-          remapped = true;
+        if(previous.definitionSource!=="manual" && (previous.readingSource===item.source || previous.readingSource)){
+          if(word){
+            mergeWordProgress(word, previous);
+            if(!word.ieltsForm) word.ieltsForm = item.form;
+            delete state.words[item.form];
+            word.updatedAt = Date.now();
+            changed = true;
+            remapped = true;
+          } else {
+            word = state.words[item.word] = previous;
+            word.word = item.word;
+            if(!word.ieltsForm) word.ieltsForm = item.form;
+            delete state.words[item.form];
+            word.updatedAt = Date.now();
+            changed = true;
+            remapped = true;
+          }
         }
       }
       if(!word){
@@ -882,7 +947,11 @@
         if(item.definitionSource)word.definitionSource=item.definitionSource;
         updated=true;
       }
-      if(!word.example && item.example){ word.example = item.example; word.exampleSource = "saved"; updated = true; }
+      if(item.example && (!word.example || (word.exampleSource!=="manual" && item.example.length > word.example.length + 8))){
+        word.example = item.example;
+        word.exampleSource = "saved";
+        updated = true;
+      }
       if(!word.readingSource){ word.readingSource = item.source; updated = true; }
       if(item.form && !word.ieltsForm){word.ieltsForm=item.form; updated=true;}
       if(updated){ word.updatedAt=Date.now(); changed = true; }
@@ -1765,12 +1834,24 @@
   }
 
   function ieltsQuizContext(word,key){
-    var example=word.example||"";
+    var example=(word.example||"").trim();
     if(!word.readingSource || !example || example.toLowerCase()===key)return "";
-    var position=example.toLowerCase().indexOf(word.ieltsForm||key);
-    if(position<0)position=0;
-    var start=Math.max(0,position-85), end=Math.min(example.length,position+145);
-    return '<p class="quiz-context">'+(start?'…':'')+esc(example.slice(start,end))+(end<example.length?'…':'')+'</p>';
+    var zhIdx=example.search(/[\u3400-\u9fff]/);
+    if(zhIdx>0) example=example.slice(0,zhIdx).trim();
+    if(!example) return "";
+    var targets=[word.ieltsForm, key].filter(Boolean);
+    var html=esc(example);
+    for(var i=0;i<targets.length;i++){
+      var t=targets[i].replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+      var re=new RegExp("(^|[^A-Za-z])("+t+")(?=$|[^A-Za-z])","i");
+      if(re.test(example)){
+        var m=re.exec(example);
+        var hitStart=m.index+m[1].length, hitEnd=hitStart+m[2].length;
+        html=esc(example.slice(0,hitStart))+'<mark class="quiz-context-hit">'+esc(example.slice(hitStart,hitEnd))+'</mark>'+esc(example.slice(hitEnd));
+        break;
+      }
+    }
+    return '<p class="quiz-context">'+html+'</p>';
   }
   function recallNavHtml(){
     var total=recallDeck.length, at=qIndex+1, allDone=recallDeck.length>0&&recallDeck.every(function(x){return x.answered;});
@@ -1805,8 +1886,14 @@
     (/Macintosh/i.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
   var recallFrame=window.frameElement;
   function touchRecallActive(){return mobileAgent||touchRecallLayout.matches;}
+  var lastTouchRecall=null;
   function updateRecallLayout(){
-    document.documentElement.classList.toggle("touch-recall",touchRecallActive());
+    var active=touchRecallActive();
+    document.documentElement.classList.toggle("touch-recall",active);
+    if(lastTouchRecall!==null && lastTouchRecall!==active && mode==="recall" && $("study")?.classList.contains("active") && recallDeck[qIndex]){
+      renderStudy();
+    }
+    lastTouchRecall=active;
     syncEmbeddedRecallNav();
   }
   updateRecallLayout();
@@ -1961,13 +2048,18 @@
       return '<button class="quiz-option" data-choice="'+i+'"><span class="choice-key">'+(i+1)+'</span><span class="choice-definition">'+formatDef(c.def)+'</span></button>';
     }).join("");
 
+    var ctxHtml=ieltsQuizContext(w,key);
+    var isTouch=touchRecallActive();
+    var ctxAbove=!isTouch ? ctxHtml : "";
+    var ctxBelow=isTouch && ctxHtml ? '<div class="quiz-context-below"><span class="example-label">语境例句</span>'+ctxHtml+'</div>' : "";
+
     v.innerHTML='<div class="progress"><div class="bar"><i style="width:'+pct+'%"></i></div><span class="num">'+remain+' remaining</span></div>'+ 
       '<div class="card">'+extra+'<div class="word">'+esc(display)+'</div>'+ 
       '<div class="pronunciation">'+(phonetic?'<span class="phonetic">'+esc(phonetic)+'</span>':'')+
       '<button class="audio-btn" id="audioBtn" aria-label="Listen to pronunciation">Listen</button></div>'+
-      ieltsQuizContext(w,key)+'<div class="quiz-options" id="quizOptions">'+options+'</div>'+
+      ctxAbove+'<div class="quiz-options" id="quizOptions">'+options+'</div>'+
       '<div class="quiz-feedback" id="quizFeedback" role="status"></div>'+
-      '<button type="button" class="btn gray" id="familiarBtn">Very familiar</button></div>'+recallNavHtml()+studyDictionaryHtml();
+      '<button type="button" class="btn gray" id="familiarBtn">Very familiar</button></div>'+recallNavHtml()+ctxBelow+studyDictionaryHtml();
     $("studyDictionary").hidden=true;
     if(!card.answered && needsChineseDef(w) && navigator.onLine!==false){
       $("quizFeedback").innerHTML='<span style="color:var(--muted)">正在切换为中文选项…</span>';
@@ -2434,6 +2526,7 @@
   }
   function afterLoad(){
     var repaired=migrateState();
+    if(normalizeExistingWordForms()) repaired=true;
     addReadingPhrases();
     var syncCfg=getSyncConfig();
     $("syncUrl").value=syncCfg.url||""; $("syncKey").value=syncCfg.key||""; $("syncId").value=syncCfg.id||"";
