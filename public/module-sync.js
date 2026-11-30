@@ -354,6 +354,7 @@
   var clockEl = null;
   var els = {};
   var dragging = false;
+  var expanded = false;
 
   function clampPosition(x, y, width, height) {
     var maxX = Math.max(8, window.innerWidth - width - 8);
@@ -373,12 +374,94 @@
       return;
     }
     var rect = clockEl.getBoundingClientRect();
-    var w = rect.width || 272;
-    var h = rect.height || 156;
+    var w = rect.width || (expanded ? 238 : 116);
+    var h = rect.height || (expanded ? 148 : 40);
     var clamped = clampPosition(pos.x, pos.y, w, h);
     clockEl.classList.add("is-positioned");
     clockEl.style.left = clamped.x + "px";
     clockEl.style.top = clamped.y + "px";
+  }
+
+  function setExpanded(next) {
+    var val = Boolean(next);
+    if (expanded === val) return;
+    expanded = val;
+    renderClockWidget(getSnapshot());
+    if (expanded && state.mode === "float" && state.pos) {
+      requestAnimationFrame(function () {
+        applyFloatPosition(state.pos);
+      });
+    }
+  }
+
+  function attachDrag(handleEl, clickOpensExpand) {
+    var startX = 0;
+    var startY = 0;
+    var dragOffsetX = 0;
+    var dragOffsetY = 0;
+    var dragLastX = 0;
+    var dragLastY = 0;
+    var dragMoved = false;
+    var pointerActive = false;
+
+    handleEl.addEventListener("pointerdown", function (e) {
+      if (e.target.closest("button")) return;
+      if (e.button !== undefined && e.button !== 0) return;
+      pointerActive = true;
+      dragMoved = false;
+      startX = e.clientX;
+      startY = e.clientY;
+      if (state.mode === "float") {
+        var rect = clockEl.getBoundingClientRect();
+        dragOffsetX = e.clientX - rect.left;
+        dragOffsetY = e.clientY - rect.top;
+        dragLastX = rect.left;
+        dragLastY = rect.top;
+        try { handleEl.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+    });
+
+    handleEl.addEventListener("pointermove", function (e) {
+      if (!pointerActive || state.mode !== "float") return;
+      if (!dragMoved && Math.hypot(e.clientX - startX, e.clientY - startY) < 5) {
+        return;
+      }
+      if (!dragging) {
+        dragging = true;
+        clockEl.classList.add("is-dragging", "is-positioned");
+        document.body.classList.add("harvey-clock-dragging");
+      }
+      var rect = clockEl.getBoundingClientRect();
+      var next = clampPosition(e.clientX - dragOffsetX, e.clientY - dragOffsetY, rect.width, rect.height);
+      dragLastX = next.x;
+      dragLastY = next.y;
+      dragMoved = true;
+      clockEl.style.left = next.x + "px";
+      clockEl.style.top = next.y + "px";
+    });
+
+    function finishPointer(e) {
+      if (!pointerActive) return;
+      pointerActive = false;
+      var wasDragging = dragging;
+      dragging = false;
+      clockEl.classList.remove("is-dragging");
+      document.body.classList.remove("harvey-clock-dragging");
+      try { handleEl.releasePointerCapture(e.pointerId); } catch (err) {}
+      if (wasDragging && dragMoved) {
+        api.setPosition(dragLastX, dragLastY);
+      } else if (clickOpensExpand && !dragMoved) {
+        setExpanded(true);
+      }
+    }
+
+    handleEl.addEventListener("pointerup", finishPointer);
+    handleEl.addEventListener("pointercancel", function () {
+      pointerActive = false;
+      dragging = false;
+      clockEl.classList.remove("is-dragging");
+      document.body.classList.remove("harvey-clock-dragging");
+    });
   }
 
   function mountClockWidget() {
@@ -388,32 +471,44 @@
     wrap.id = "harvey-focus-clock";
     wrap.className = "harvey-clock";
     wrap.setAttribute("aria-label", "专注时钟");
+    wrap.dataset.expanded = "false";
     wrap.hidden = true;
     wrap.innerHTML =
-      '<div class="harvey-clock__head" data-hc-drag>' +
-        '<div class="harvey-clock__status">' +
-          '<span class="harvey-clock__grip" aria-hidden="true">⋮⋮</span>' +
-          '<span class="harvey-clock__dot" aria-hidden="true"></span>' +
-          '<span data-hc-label>专注中</span>' +
-        '</div>' +
-        '<div class="harvey-clock__head-actions">' +
-          '<button type="button" class="harvey-clock__icon-btn harvey-clock__corner-btn" data-hc-corner title="切换固定角落">右下</button>' +
-          '<button type="button" class="harvey-clock__icon-btn harvey-clock__close" data-hc-close aria-label="关闭专注时钟" title="关闭时钟">×</button>' +
-        '</div>' +
+      '<div class="harvey-clock__mini" data-hc-mini role="button" tabindex="0" aria-label="展开专注时钟控制面板" title="点击展开控制面板">' +
+        '<span class="harvey-clock__dot" aria-hidden="true"></span>' +
+        '<output class="harvey-clock__mini-digits" data-hc-mini-digits>25:00</output>' +
+        '<span class="harvey-clock__mini-bar" aria-hidden="true"><span class="harvey-clock__mini-bar-fill" data-hc-mini-bar></span></span>' +
       '</div>' +
-      '<div class="harvey-clock__body">' +
-        '<output class="harvey-clock__digits" data-hc-digits>25:00</output>' +
-        '<div class="harvey-clock__progress" aria-hidden="true"><div class="harvey-clock__progress-fill" data-hc-bar></div></div>' +
-        '<div class="harvey-clock__controls">' +
-          '<button type="button" class="harvey-clock__btn harvey-clock__btn--primary" data-hc-toggle>暂停</button>' +
-          '<button type="button" class="harvey-clock__btn harvey-clock__btn--icon" data-hc-reset aria-label="重置计时" title="重置计时">↺</button>' +
-          '<button type="button" class="harvey-clock__btn" data-hc-mode title="切换悬浮或固定位置">固定</button>' +
+      '<div class="harvey-clock__panel">' +
+        '<div class="harvey-clock__head" data-hc-drag>' +
+          '<div class="harvey-clock__status">' +
+            '<span class="harvey-clock__grip" aria-hidden="true">⋮⋮</span>' +
+            '<span class="harvey-clock__dot" aria-hidden="true"></span>' +
+            '<span data-hc-label>专注中</span>' +
+          '</div>' +
+          '<div class="harvey-clock__head-actions">' +
+            '<button type="button" class="harvey-clock__icon-btn harvey-clock__corner-btn" data-hc-corner title="切换固定角落">右下</button>' +
+            '<button type="button" class="harvey-clock__icon-btn" data-hc-collapse aria-label="收起为小时钟" title="收起为小时钟">−</button>' +
+            '<button type="button" class="harvey-clock__icon-btn harvey-clock__close" data-hc-close aria-label="关闭专注时钟" title="关闭时钟">×</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="harvey-clock__body">' +
+          '<output class="harvey-clock__digits" data-hc-digits title="点击收起为小时钟">25:00</output>' +
+          '<div class="harvey-clock__progress" aria-hidden="true"><div class="harvey-clock__progress-fill" data-hc-bar></div></div>' +
+          '<div class="harvey-clock__controls">' +
+            '<button type="button" class="harvey-clock__btn harvey-clock__btn--primary" data-hc-toggle>暂停</button>' +
+            '<button type="button" class="harvey-clock__btn harvey-clock__btn--icon" data-hc-reset aria-label="重置计时" title="重置计时">↺</button>' +
+            '<button type="button" class="harvey-clock__btn" data-hc-mode title="切换悬浮或固定位置">固定</button>' +
+          '</div>' +
         '</div>' +
       '</div>';
 
     document.body.appendChild(wrap);
     clockEl = wrap;
     els = {
+      mini: wrap.querySelector("[data-hc-mini]"),
+      miniDigits: wrap.querySelector("[data-hc-mini-digits]"),
+      miniBar: wrap.querySelector("[data-hc-mini-bar]"),
       head: wrap.querySelector("[data-hc-drag]"),
       label: wrap.querySelector("[data-hc-label]"),
       digits: wrap.querySelector("[data-hc-digits]"),
@@ -422,6 +517,7 @@
       reset: wrap.querySelector("[data-hc-reset]"),
       mode: wrap.querySelector("[data-hc-mode]"),
       corner: wrap.querySelector("[data-hc-corner]"),
+      collapse: wrap.querySelector("[data-hc-collapse]"),
       close: wrap.querySelector("[data-hc-close]")
     };
 
@@ -429,56 +525,29 @@
     els.reset.addEventListener("click", function () { api.reset(); });
     els.mode.addEventListener("click", function () { api.toggleMode(); });
     els.corner.addEventListener("click", function () { api.cycleCorner(); });
-    els.close.addEventListener("click", function () { api.closeWidget(); });
-
-    var dragOffsetX = 0;
-    var dragOffsetY = 0;
-    var dragLastX = 0;
-    var dragLastY = 0;
-    var dragMoved = false;
-
-    els.head.addEventListener("pointerdown", function (e) {
-      if (state.mode !== "float") return;
-      if (e.target.closest("button")) return;
-      if (e.button !== undefined && e.button !== 0) return;
-      var rect = wrap.getBoundingClientRect();
-      dragging = true;
-      dragMoved = false;
-      dragOffsetX = e.clientX - rect.left;
-      dragOffsetY = e.clientY - rect.top;
-      dragLastX = rect.left;
-      dragLastY = rect.top;
-      wrap.classList.add("is-dragging", "is-positioned");
-      wrap.style.left = rect.left + "px";
-      wrap.style.top = rect.top + "px";
-      document.body.classList.add("harvey-clock-dragging");
-      try { els.head.setPointerCapture(e.pointerId); } catch (err) {}
+    els.collapse.addEventListener("click", function () { setExpanded(false); });
+    els.digits.addEventListener("click", function () { setExpanded(false); });
+    els.close.addEventListener("click", function () {
+      expanded = false;
+      api.closeWidget();
     });
 
-    els.head.addEventListener("pointermove", function (e) {
-      if (!dragging) return;
-      var rect = wrap.getBoundingClientRect();
-      var next = clampPosition(e.clientX - dragOffsetX, e.clientY - dragOffsetY, rect.width, rect.height);
-      dragLastX = next.x;
-      dragLastY = next.y;
-      dragMoved = true;
-      wrap.style.left = next.x + "px";
-      wrap.style.top = next.y + "px";
-    });
-
-    function finishDrag(e) {
-      if (!dragging) return;
-      dragging = false;
-      wrap.classList.remove("is-dragging");
-      document.body.classList.remove("harvey-clock-dragging");
-      try { els.head.releasePointerCapture(e.pointerId); } catch (err) {}
-      if (dragMoved) {
-        api.setPosition(dragLastX, dragLastY);
+    els.mini.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        setExpanded(true);
       }
-    }
+    });
 
-    els.head.addEventListener("pointerup", finishDrag);
-    els.head.addEventListener("pointercancel", finishDrag);
+    attachDrag(els.mini, true);
+    attachDrag(els.head, false);
+
+    document.addEventListener("pointerdown", function (e) {
+      if (!expanded || !clockEl || clockEl.hidden) return;
+      if (!clockEl.contains(e.target)) {
+        setExpanded(false);
+      }
+    });
 
     window.addEventListener("resize", function () {
       if (clockEl && !clockEl.hidden && state.mode === "float" && state.pos) {
@@ -492,24 +561,35 @@
   function renderClockWidget(snap) {
     if (!clockEl) return;
     clockEl.hidden = !snap.visible;
-    if (!snap.visible) return;
+    if (!snap.visible) {
+      expanded = false;
+      clockEl.dataset.expanded = "false";
+      return;
+    }
 
     var statusKey = snap.running ? "running" : (snap.remainSec === 0 ? "done" : (snap.remainSec < snap.totalSec ? "paused" : "ready"));
     clockEl.dataset.state = statusKey;
     clockEl.dataset.mode = snap.mode;
     clockEl.dataset.corner = snap.corner;
+    clockEl.dataset.expanded = expanded ? "true" : "false";
 
     if (!dragging) {
       applyFloatPosition(snap.pos);
     }
 
+    var text = formatTime(snap.remainSec);
+    var ratio = snap.totalSec > 0 ? Math.max(0, Math.min(1, snap.remainSec / snap.totalSec)) : 0;
+    var pct = (ratio * 100).toFixed(2) + "%";
+
+    els.miniDigits.textContent = text;
+    els.miniBar.style.width = pct;
+    els.mini.title = snap.mode === "float" ? "点击展开控制 · 按住拖动位置" : "点击展开控制面板";
+
     var modeTag = snap.mode === "pin" ? "固定" : "悬浮";
     var statusText = snap.running ? "专注中" : (snap.remainSec === 0 ? "已完成" : (snap.remainSec < snap.totalSec ? "已暂停" : "准备就绪"));
     els.label.textContent = statusText + " · " + modeTag;
-    els.digits.textContent = formatTime(snap.remainSec);
-
-    var ratio = snap.totalSec > 0 ? Math.max(0, Math.min(1, snap.remainSec / snap.totalSec)) : 0;
-    els.bar.style.width = (ratio * 100).toFixed(2) + "%";
+    els.digits.textContent = text;
+    els.bar.style.width = pct;
 
     els.toggle.textContent = snap.running ? "暂停" : (snap.remainSec === 0 ? "再来一次" : (snap.remainSec < snap.totalSec ? "继续" : "开始"));
     els.mode.textContent = snap.mode === "pin" ? "悬浮" : "固定";

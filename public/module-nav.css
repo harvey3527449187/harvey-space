@@ -135,15 +135,15 @@ body.harvey-clock-dragging iframe {
   --hc-accent-ink: #faf7f2;
   --hc-brass: #b4833e;
   --hc-brass-soft: rgba(180, 131, 62, 0.16);
-  --hc-shadow: 0 18px 42px -12px rgba(24, 18, 12, 0.28), 0 4px 12px rgba(24, 18, 12, 0.08);
+  --hc-shadow: 0 14px 34px -10px rgba(24, 18, 12, 0.24), 0 3px 10px rgba(24, 18, 12, 0.08);
   --hc-mono: "JetBrains Mono", "Cascadia Mono", "SFMono-Regular", Consolas, ui-monospace, monospace;
   --hc-sans: "Inter", "Segoe UI Variable", "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
 
   position: fixed;
   z-index: 2147483000;
-  width: min(272px, calc(100vw - 24px));
+  width: min(238px, calc(100vw - 24px));
   border: 1px solid var(--hc-border);
-  border-radius: 18px;
+  border-radius: 16px;
   background: var(--hc-bg);
   color: var(--hc-ink);
   box-shadow: var(--hc-shadow);
@@ -151,7 +151,7 @@ body.harvey-clock-dragging iframe {
   -webkit-backdrop-filter: blur(16px);
   font-family: var(--hc-sans);
   overflow: hidden;
-  transition: box-shadow 180ms ease, border-color 180ms ease, width 180ms ease;
+  transition: box-shadow 180ms ease, border-color 180ms ease, transform 160ms ease;
   box-sizing: border-box;
 }
 
@@ -176,12 +176,70 @@ body.harvey-clock-dragging iframe {
   --hc-accent-ink: #1a1510;
   --hc-brass: #cfa058;
   --hc-brass-soft: rgba(207, 160, 88, 0.18);
-  --hc-shadow: 0 20px 46px -10px rgba(0, 0, 0, 0.62), 0 4px 14px rgba(0, 0, 0, 0.36);
+  --hc-shadow: 0 18px 40px -10px rgba(0, 0, 0, 0.6), 0 4px 12px rgba(0, 0, 0, 0.34);
+}
+
+/* Compact Mini Clock State (Default) */
+.harvey-clock[data-expanded="false"] {
+  width: auto;
+  min-width: 112px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.harvey-clock[data-expanded="false"]:hover {
+  border-color: var(--hc-brass);
+  box-shadow: 0 14px 32px -8px rgba(24, 18, 12, 0.3), 0 0 0 2px var(--hc-brass-soft);
+}
+
+.harvey-clock[data-expanded="false"] .harvey-clock__panel {
+  display: none;
+}
+
+.harvey-clock[data-expanded="true"] .harvey-clock__mini {
+  display: none;
+}
+
+.harvey-clock__mini {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 15px 10px;
+  touch-action: none;
+  user-select: none;
+}
+
+.harvey-clock__mini-digits {
+  font: 700 1.12rem/1 var(--hc-mono);
+  letter-spacing: -0.02em;
+  color: var(--hc-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.harvey-clock__mini-bar {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 3px;
+  height: 2.5px;
+  border-radius: 999px;
+  background: var(--hc-border);
+  overflow: hidden;
+}
+
+.harvey-clock__mini-bar-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  background: var(--hc-brass);
+  transition: width 350ms linear;
 }
 
 .harvey-clock[data-mode="float"] {
-  right: 24px;
-  bottom: 24px;
+  right: 22px;
+  bottom: 22px;
 }
 
 .harvey-clock[data-mode="float"].is-positioned {
@@ -190,13 +248,14 @@ body.harvey-clock-dragging iframe {
 }
 
 .harvey-clock[data-mode="float"].is-dragging {
-  box-shadow: 0 24px 56px -10px rgba(24, 18, 12, 0.38), 0 0 0 2px var(--hc-brass);
+  box-shadow: 0 20px 48px -10px rgba(24, 18, 12, 0.36), 0 0 0 2px var(--hc-brass);
   transition: none;
+  cursor: grabbing;
 }
 
-.harvey-clock[data-mode="pin"] {
-  width: min(244px, calc(100vw - 24px));
-  border-radius: 16px;
+.harvey-clock[data-mode="pin"][data-expanded="true"] {
+  width: min(232px, calc(100vw - 24px));
+  border-radius: 15px;
 }
 
 .harvey-clock[data-mode="pin"][data-corner="top-right"] {
@@ -231,8 +290,8 @@ body.harvey-clock-dragging iframe {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 9px 12px 8px;
+  gap: 6px;
+  padding: 8px 10px 7px 12px;
   border-bottom: 1px solid var(--hc-border);
   background: var(--hc-surface);
   touch-action: none;
@@ -249,9 +308,9 @@ body.harvey-clock-dragging iframe {
 .harvey-clock__status {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   min-width: 0;
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   font-weight: 700;
   color: var(--hc-muted);
   letter-spacing: 0.02em;
@@ -261,7 +320,7 @@ body.harvey-clock-dragging iframe {
   display: inline-flex;
   align-items: center;
   opacity: 0.55;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   line-height: 1;
 }
 
@@ -297,7 +356,7 @@ body.harvey-clock-dragging iframe {
 .harvey-clock__head-actions {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   flex-shrink: 0;
 }
 
@@ -305,15 +364,15 @@ body.harvey-clock-dragging iframe {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 26px;
-  min-width: 26px;
-  padding: 0 7px;
+  height: 24px;
+  min-width: 24px;
+  padding: 0 6px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: 7px;
   background: transparent;
   color: var(--hc-muted);
   font-family: inherit;
-  font-size: 0.74rem;
+  font-size: 0.72rem;
   font-weight: 600;
   line-height: 1;
   cursor: pointer;
@@ -331,9 +390,9 @@ body.harvey-clock-dragging iframe {
 }
 
 .harvey-clock__close {
-  font-size: 1.05rem;
+  font-size: 1rem;
   padding: 0;
-  width: 26px;
+  width: 24px;
 }
 
 .harvey-clock__close:hover {
@@ -346,34 +405,26 @@ body.harvey-clock-dragging iframe {
 }
 
 .harvey-clock__body {
-  padding: 14px 16px 14px;
+  padding: 12px 14px 13px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-}
-
-.harvey-clock[data-mode="pin"] .harvey-clock__body {
-  padding: 11px 14px 12px;
-  gap: 8px;
+  gap: 9px;
 }
 
 .harvey-clock__digits {
-  font: 700 2.95rem/1.02 var(--hc-mono);
+  font: 700 2.25rem/1.05 var(--hc-mono);
   letter-spacing: -0.04em;
   color: var(--hc-ink);
   font-variant-numeric: tabular-nums;
   text-align: center;
   user-select: none;
-}
-
-.harvey-clock[data-mode="pin"] .harvey-clock__digits {
-  font-size: 2.35rem;
+  cursor: pointer;
 }
 
 .harvey-clock__progress {
   width: 100%;
-  height: 5px;
+  height: 4px;
   border-radius: 999px;
   background: var(--hc-border);
   overflow: hidden;
@@ -390,7 +441,7 @@ body.harvey-clock-dragging iframe {
 .harvey-clock__controls {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   width: 100%;
   margin-top: 2px;
 }
@@ -399,15 +450,15 @@ body.harvey-clock-dragging iframe {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  height: 34px;
-  padding: 0 11px;
+  gap: 4px;
+  height: 32px;
+  padding: 0 10px;
   border: 1px solid var(--hc-border);
-  border-radius: 10px;
+  border-radius: 9px;
   background: var(--hc-surface);
   color: var(--hc-ink);
   font-family: inherit;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 650;
   line-height: 1;
   cursor: pointer;
@@ -439,9 +490,9 @@ body.harvey-clock-dragging iframe {
 }
 
 .harvey-clock__btn--icon {
-  width: 34px;
+  width: 32px;
   padding: 0;
-  font-size: 0.95rem;
+  font-size: 0.92rem;
 }
 
 .harvey-clock[data-mode="float"] .harvey-clock__corner-btn {
@@ -449,13 +500,10 @@ body.harvey-clock-dragging iframe {
 }
 
 @media (max-width: 520px) {
-  .harvey-clock {
-    width: min(244px, calc(100vw - 20px));
+  .harvey-clock[data-expanded="true"] {
+    width: min(228px, calc(100vw - 20px));
   }
   .harvey-clock__digits {
-    font-size: 2.35rem;
-  }
-  .harvey-clock[data-mode="pin"] .harvey-clock__digits {
-    font-size: 2.05rem;
+    font-size: 2rem;
   }
 }

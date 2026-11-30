@@ -19,9 +19,9 @@
     })();
   </script>
   <link rel="stylesheet" href="space.css?v=20261130">
-  <link rel="stylesheet" href="module-nav.css?v=20261130-2">
+  <link rel="stylesheet" href="module-nav.css?v=20261130-3">
   <link rel="stylesheet" href="workspace.css?v=20261130">
-  <script src="module-sync.js?v=20261130-2"></script>
+  <script src="module-sync.js?v=20261130-3"></script>
   <script src="harvey-cloud.js?v=4" defer></script>
   <script src="workspace.js?v=20261130" defer></script>
 </head>
@@ -488,6 +488,12 @@
           });
         }
         if (startBtn) startBtn.addEventListener("click", function () { timer.toggleRun(); });
+        var dialWrap = document.querySelector("#focus-timer .timer-dial-wrap");
+        if (dialWrap) {
+          dialWrap.style.cursor = "pointer";
+          dialWrap.title = "点击开始或暂停专注";
+          dialWrap.addEventListener("click", function () { timer.toggleRun(); });
+        }
         if (resetBtn) resetBtn.addEventListener("click", function () { timer.reset(); });
         if (floatBtn) {
           floatBtn.addEventListener("click", function () {
