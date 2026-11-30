@@ -1093,11 +1093,110 @@
     pendingDictionary.set(key,request);
     return request;
   }
+  function hasChinese(text){
+    return /[\u3400-\u9fff]/.test(String(text||""));
+  }
+  function needsChineseDef(word){
+    return Boolean(word && (!word.def || (word.definitionSource!=="manual" && !hasChinese(word.def))));
+  }
+  function deepFind(obj,keys,depth){
+    if(!obj||depth>7) return "";
+    if(typeof obj!=="object") return "";
+    if(Array.isArray(obj)){
+      for(var i=0;i<obj.length;i++){ var r=deepFind(obj[i],keys,depth+1); if(r) return r; }
+      return "";
+    }
+    for(var j=0;j<keys.length;j++){
+      var val=obj[keys[j]];
+      if(typeof val==="string" && val.trim()) return val.trim();
+    }
+    var ks=Object.keys(obj);
+    for(var k=0;k<ks.length;k++){
+      if(typeof obj[ks[k]]==="object"){ var found=deepFind(obj[ks[k]],keys,depth+1); if(found) return found; }
+    }
+    return "";
+  }
+  function collectChinaSenses(obj,depth,out){
+    if(!obj||depth>8) return out;
+    if(Array.isArray(obj)){ obj.forEach(function(v){ collectChinaSenses(v,depth+1,out); }); return out; }
+    if(typeof obj!=="object") return out;
+    if(typeof obj.tran==="string" && obj.tran.trim()){
+      var s=senseFromText((obj.pos?obj.pos+" ":"")+obj.tran, obj.pos||"");
+      if(s&&s.text&&hasChinese(s.text)) out.push(s);
+    }
+    Object.keys(obj).forEach(function(k){
+      var v=obj[k], isMeaning=/^(explains?|translations?|meanings?|means?)$/i.test(k);
+      if(isMeaning){
+        (Array.isArray(v)?v:[v]).forEach(function(x){
+          if(typeof x==="string"){ var s=senseFromText(x,""); if(s&&s.text&&hasChinese(s.text)) out.push(s); }
+        });
+      } else if(typeof v==="object") collectChinaSenses(v,depth+1,out);
+    });
+    return out;
+  }
+  function selectChinaSenses(senses,limit){
+    limit=limit||2;
+    var out=[], seen={};
+    (senses||[]).forEach(function(s){
+      if(!s||!s.text||!hasChinese(s.text)) return;
+      var pos=normalizePos(s.pos), text=cleanSenseText(s.text);
+      var id=pos+"|"+text;
+      if(!seen[id]){ seen[id]=1; out.push({pos:pos,text:text}); }
+    });
+    return out.slice(0,limit);
+  }
+  function formatChinaSenses(senses,fallbackZh){
+    var chosen=selectChinaSenses(senses,2);
+    if(chosen.length){
+      return chosen.map(function(s){ return (s.pos?s.pos+" ":"")+conciseSense(s.text); }).join("｜");
+    }
+    return fallbackZh && hasChinese(fallbackZh) ? conciseSense(fallbackZh) : "";
+  }
+  var pendingChinaLookup=new Map();
+  function lookupChina(key){
+    var clean=String(key||"").trim();
+    if(!clean) return Promise.reject(new Error("Empty key"));
+    if(pendingChinaLookup.has(clean)) return pendingChinaLookup.get(clean);
+    var url="https://apii.xianyuw.cn/api/v1/youdao-translate?text="+encodeURIComponent(clean)+"&from=en&to=zh-CHS";
+    var req=fetchJSON(url,6500).then(function(data){
+      var root=data&&data.data, zh=plainDictionaryText(root&&root.result);
+      var detail=root&&(root.detail||root);
+      var senses=selectChinaSenses(collectChinaSenses(detail,0,[]),4);
+      if(!senses.length && (!zh || !hasChinese(zh) || zh.toLowerCase()===clean.toLowerCase())){
+        throw new Error("no chinese result");
+      }
+      var ph=deepFind(detail,["ukphone","usphone","phonetic","phone","pronunciation"],0);
+      return {zh:hasChinese(zh)?zh:"",senses:senses,phonetic:cleanPhonetic(ph),source:"youdao-mirror"};
+    }).finally(function(){ pendingChinaLookup.delete(clean); });
+    pendingChinaLookup.set(clean,req);
+    return req;
+  }
+  function translateToChinese(text){
+    text=cleanSenseText(text);
+    if(!text) return Promise.resolve("");
+    if(hasChinese(text)) return Promise.resolve(text);
+    if(text.length>300) text=text.slice(0,300);
+    var cn="https://apii.xianyuw.cn/api/v1/youdao-translate?text="+encodeURIComponent(text)+"&from=en&to=zh-CHS";
+    return fetchJSON(cn,6500).then(function(data){
+      var t=plainDictionaryText(data&&data.data&&data.data.result);
+      if(!t||!hasChinese(t)||t.toLowerCase()===text.toLowerCase()) throw 0;
+      return t;
+    }).catch(function(){
+      var mm="https://api.mymemory.translated.net/get?q="+encodeURIComponent(text)+"&langpair=en%7Czh-CN";
+      return fetchJSON(mm,6500).then(function(data){
+        var t=plainDictionaryText(data&&data.responseData&&data.responseData.translatedText);
+        if(!t||/MYMEMORY WARNING/i.test(t)||Number(data.responseStatus)!==200||!hasChinese(t)) return "";
+        return t;
+      }).catch(function(){ return ""; });
+    });
+  }
   function needsEnrichment(key){
     var w=state.words[key];
-    if(w?.readingSource && needsIeltsGloss(w)) return true;
-    if(w && isPhrase(key) && w.readingSource) return !w.def;
-    return w&&(!phon(key)||!w.def||!dictionaryCache[key]);
+    if(!w) return false;
+    if(needsChineseDef(w)) return true;
+    if(w.readingSource && needsIeltsGloss(w)) return true;
+    if(isPhrase(key) && w.readingSource) return !w.def;
+    return !phon(key)||!w.def||!dictionaryCache[key];
   }
   function formOnlyGloss(text){
     return /(?:plural of|past (?:tense|participle)|alternative (?:form|spelling)|inflection of|third.person singular|的复数形式|的过去式|的过去分词|另一种拼写|的变体)/i.test(text||"");
@@ -1123,37 +1222,108 @@
   }
   function translatedGloss(sense){
     var text=sense.text;
-    if(text.length>300) return Promise.resolve(text);
-    var url="https://api.mymemory.translated.net/get?q="+encodeURIComponent(text)+"&langpair=en%7Czh-CN";
-    return fetchJSON(url,4500).then(function(data){
-      var zh=plainDictionaryText(data.responseData&&data.responseData.translatedText);
-      return Number(data.responseStatus)===200&&/[\u3400-\u9fff]/.test(zh)?zh:text;
-    }).catch(function(){return text;});
+    if(text.length>300) return Promise.resolve("");
+    return translateToChinese(text).then(function(zh){
+      return hasChinese(zh)?conciseSense(zh):"";
+    }).catch(function(){return "";});
   }
   function lookupWord(key,refresh){
     var word=state.words[key];
     var lookup=word?.readingSource ? key.replace(/ise$/,"ize").replace(/iser$/,"izer") : key;
-    return getDictionary(lookup,refresh).then(function(entry){
-      var phonetic=entry.phonetic||phon(key);
+    var needDef=!word?.def || needsChineseDef(word) || (word?.readingSource && needsIeltsGloss(word));
+    var chinaTask=needDef ? lookupChina(word?.ieltsForm||lookup).catch(function(){
+      return lookup!==key ? lookupChina(key).catch(function(){return null;}) : null;
+    }) : Promise.resolve(null);
+    return Promise.all([chinaTask, getDictionary(lookup,refresh).catch(function(){return null;})]).then(function(results){
+      var cn=results[0], entry=results[1];
+      var phonetic=(cn&&cn.phonetic)||(entry&&entry.phonetic)||phon(key);
       var pronunciation=phonetic?Promise.resolve(phonetic):datamuseWord(key).then(function(d){return d.phonetic;}).catch(function(){return "";});
-      var chosen=word?.readingSource?chooseIeltsSense(key,word,entry.senses):null;
-      var candidates=word?.readingSource
-        ? (chosen && needsIeltsGloss(word)?[chosen]:[])
-        : (word?.def?[]:entry.senses.slice(0,2));
-      var gloss=Promise.all(candidates.map(function(sense){
-        return translatedGloss(sense).then(function(text){return (sense.pos?sense.pos+" ":"")+text;});
-      })).then(function(parts){return parts.join("｜");});
+      var cnDef=cn?formatChinaSenses(cn.senses,cn.zh):"";
+      var gloss;
+      if(!needDef){
+        gloss=Promise.resolve("");
+      } else if(cnDef){
+        gloss=Promise.resolve(cnDef);
+      } else if(entry && entry.senses && entry.senses.length){
+        var chosen=word?.readingSource?chooseIeltsSense(key,word,entry.senses):null;
+        var candidates=word?.readingSource ? (chosen?[chosen]:entry.senses.slice(0,1)) : entry.senses.slice(0,2);
+        gloss=Promise.all(candidates.map(function(sense){
+          return translatedGloss(sense).then(function(text){return text?(sense.pos?sense.pos+" ":"")+text:"";});
+        })).then(function(parts){return parts.filter(Boolean).join("｜");});
+      } else if(word?.def && !hasChinese(word.def)){
+        gloss=translateToChinese(word.def).then(function(zh){
+          if(!hasChinese(zh)) return "";
+          var pos=primaryPos(word.def);
+          return (pos?pos+" ":"")+conciseSense(zh);
+        });
+      } else {
+        gloss=translateToChinese(word?.ieltsForm||key).then(function(zh){ return hasChinese(zh)?conciseSense(zh):""; });
+      }
       return Promise.all([pronunciation,gloss]).then(function(parts){
-        return {phonetic:parts[0],def:parts[1],audio:entry.audio||""};
-      });
-    }).catch(function(error){
-      if(!word?.readingSource || !isPhrase(key))throw error;
-      if(!needsIeltsGloss(word))return {};
-      return translatedGloss({text:word.ieltsForm||key}).then(function(def){
-        if(!/[\u3400-\u9fff]/.test(def)||formOnlyGloss(def))throw error;
-        return {def:def};
+        return {phonetic:parts[0],def:parts[1],audio:(entry&&entry.audio)||""};
       });
     });
+  }
+  var pendingChineseFix=new Map();
+  function ensureChineseDef(key){
+    var w=state.words[key];
+    if(!w) return Promise.resolve("");
+    if(hasChinese(w.def)) return Promise.resolve(w.def);
+    if(w.definitionSource==="manual" && w.def) return Promise.resolve(w.def);
+    if(pendingChineseFix.has(key)) return pendingChineseFix.get(key);
+    var task=(function(){
+      var lookup=w.ieltsForm||key;
+      return lookupChina(lookup).then(function(cn){
+        var def=formatChinaSenses(cn.senses,cn.zh);
+        return {def:def,phonetic:cn.phonetic||""};
+      }).catch(function(){
+        var src=w.def?w.def.split(/[｜|]/)[0]:lookup;
+        var pos=primaryPos(src);
+        var clean=src.replace(/^[a-z]+\.\s*/i,"");
+        return translateToChinese(clean).then(function(zh){
+          return {def:hasChinese(zh)?(pos?pos+" ":"")+conciseSense(zh):"",phonetic:""};
+        });
+      }).then(function(res){
+        var cur=state.words[key];
+        if(cur && res && hasChinese(res.def) && !hasChinese(cur.def) && cur.definitionSource!=="manual"){
+          cur.def=res.def;
+          if(res.phonetic && !cur.phonetic) cur.phonetic=res.phonetic;
+          if(cur.readingSource) cur.definitionSource="ielts-dictionary";
+          cur.updatedAt=Date.now();
+          save();
+          return cur.def;
+        }
+        return (cur&&cur.def)||"";
+      }).catch(function(){ return (state.words[key]&&state.words[key].def)||""; });
+    })().finally(function(){ pendingChineseFix.delete(key); });
+    pendingChineseFix.set(key,task);
+    return task;
+  }
+  var bgChineseRunning=false;
+  function translateWordsToChineseBg(keys){
+    if(bgChineseRunning || navigator.onLine===false) return;
+    var list=(keys||Object.keys(state.words)).filter(function(k){ return needsChineseDef(state.words[k]); });
+    if(!list.length) return;
+    bgChineseRunning=true;
+    var idx=0;
+    function step(){
+      if(idx>=list.length){ bgChineseRunning=false; return; }
+      var k=list[idx++];
+      if(!needsChineseDef(state.words[k])){ step(); return; }
+      ensureChineseDef(k).then(function(def){
+        if(hasChinese(def)){
+          recallDeck.forEach(function(card,i){
+            if(card.key===k && !card.answered){
+              card.choices=null;
+              if(i===qIndex && mode==="recall" && $("study").classList.contains("active")) renderStudy();
+            }
+          });
+        }
+      }).finally(function(){
+        setTimeout(step, 350);
+      });
+    }
+    step();
   }
   var enrichStatus={};
   function enrichWords(keys,force){
@@ -1168,7 +1338,8 @@
         return lookupWord(key,force).then(function(info){
           var w=state.words[key]; if(!w) return;
           if(w===original){
-            var next={phonetic:info.phonetic,audio:info.audio,def:(!w.def || (w.readingSource && needsIeltsGloss(w)))?info.def:""};
+            var allowDef=(!w.def || (needsChineseDef(w) && hasChinese(info.def)) || (w.readingSource && needsIeltsGloss(w) && hasChinese(info.def)));
+            var next={phonetic:info.phonetic,audio:info.audio,def:allowDef?info.def:""};
             var changed=Object.keys(next).filter(function(field){return next[field]&&next[field]!==w[field];});
             changed.forEach(function(field){w[field]=next[field];});
             if(changed.includes("def") && w.readingSource)w.definitionSource="ielts-dictionary";
@@ -1571,13 +1742,17 @@
     return 1-row[b.length]/Math.max(a.length,b.length,1);
   }
   function quizChoices(key){
-    var definition=function(w){return (w.def||"").split(/[｜|]/).find(function(part){return part.trim()&&!formOnlyGloss(part);})?.trim()||"";};
+    var definition=function(w){
+      var parts=(w&&w.def||"").split(/[｜|]/).map(function(p){return p.trim();}).filter(function(p){return p&&!formOnlyGloss(p);});
+      return parts.find(hasChinese) || parts[0] || "";
+    };
     var meaning=function(text){return text.replace(/^[a-z]+\.\s*/i,"").replace(/[（(][^）)]*[）)]/g,"").replace(/[^\p{L}\p{N}]/gu,"").toLowerCase();};
-    var correct=definition(state.words[key])||"No definition", pos=primaryPos(correct), seen=new Set([meaning(correct)]);
-    var inChinese=/[\u3400-\u9fff]/.test(correct);
-    var pool=reviewableKeys().filter(function(k){
+    var correct=definition(state.words[key])||"暂无释义", pos=primaryPos(correct), seen=new Set([meaning(correct)]);
+    var sourceKeys=reviewableKeys();
+    var allKeys=sourceKeys.concat(Object.keys(state.words).filter(function(k){return sourceKeys.indexOf(k)<0;}));
+    var pool=allKeys.filter(function(k){
       var d=definition(state.words[k]), id=meaning(d);
-      if(k===key||!id||seen.has(id)||inChinese!==/[\u3400-\u9fff]/.test(d))return false;
+      if(k===key||!id||seen.has(id)||!hasChinese(d))return false;
       seen.add(id); return true;
     }).map(function(k){
       var d=definition(state.words[k]), same=pos&&primaryPos(d)===pos;
@@ -1774,7 +1949,12 @@
   }
   function renderRecallCard(v, card){
     var key=card.key, w=state.words[key], display=w.word||key, remain=recallDeck.filter(function(x){return !x.answered;}).length;
-    var pct=Math.round(recallDeck.filter(function(x){return x.answered;}).length/Math.max(1,recallDeck.length)*100), phonetic=phon(key), choices=card.choices||(card.choices=quizChoices(key));
+    var pct=Math.round(recallDeck.filter(function(x){return x.answered;}).length/Math.max(1,recallDeck.length)*100), phonetic=phon(key);
+    if(card.choices && !card.answered){
+      var chosenCorrect=card.choices.find(function(c){return c.correct;});
+      if(chosenCorrect && !hasChinese(chosenCorrect.def) && hasChinese(w.def)) card.choices=null;
+    }
+    var choices=card.choices||(card.choices=quizChoices(key));
     var extra=(w.repetition===0&&!w.lastReview)?'<span class="tag">Choose the meaning</span>':
       (w.lapses>0?'<span class="tag">' + w.lapses + ' previous misses</span>':'<span class="tag">Review '+(w.repetition+1)+'</span>');
     var options=choices.map(function(c,i){
@@ -1789,6 +1969,17 @@
       '<div class="quiz-feedback" id="quizFeedback" role="status"></div>'+
       '<button type="button" class="btn gray" id="familiarBtn">Very familiar</button></div>'+recallNavHtml()+studyDictionaryHtml();
     $("studyDictionary").hidden=true;
+    if(!card.answered && needsChineseDef(w) && navigator.onLine!==false){
+      $("quizFeedback").innerHTML='<span style="color:var(--muted)">正在切换为中文选项…</span>';
+      ensureChineseDef(key).then(function(def){
+        if(hasChinese(def) && !card.answered){
+          card.choices=null;
+          if(recallDeck[qIndex]===card && mode==="recall") renderRecallCard(v, card);
+        } else if(!card.answered && recallDeck[qIndex]===card){
+          var fb=$("quizFeedback"); if(fb) fb.textContent="";
+        }
+      });
+    }
 
     function pick(index){
       if(card.answered||index<0||index>=choices.length) return;
@@ -2220,6 +2411,10 @@
     recallDeck=queue.map(function(key){return {key:key,answered:false,grade:null,selected:null,choices:null};});
     retryQueue = [];
     renderStudy();
+    if(mode==="recall"){
+      var deckMissing=queue.filter(function(k){ return needsChineseDef(state.words[k]); });
+      if(deckMissing.length) translateWordsToChineseBg(deckMissing);
+    }
   }
 
   /* ============ 启动 ============ */
@@ -2259,6 +2454,10 @@
     importIeltsHighlights(true);
     if(repaired) save();
     if(state.settings.autoEnrich && phoneticRepairKeys.length) enrichWords(phoneticRepairKeys.slice());
+    if(state.settings.autoEnrich){
+      var englishOnlyKeys=Object.keys(state.words).filter(function(k){ return needsChineseDef(state.words[k]); });
+      if(englishOnlyKeys.length) setTimeout(function(){ translateWordsToChineseBg(englishOnlyKeys); }, 1200);
+    }
     if(validSyncConfig(syncCfg) && !window.HarveyCloud?.enabled()) cloudSyncNow(true).catch(function(){});
     // 若已授权目录，自动读取单词.txt（静默同步新词）
     if(fsSupported()) getDirHandle().then(function(dir){
