@@ -1,6 +1,7 @@
 #dialog.study-dialog{width:min(740px,calc(100vw - 28px));max-height:88dvh;overflow:auto}
 #dialog.study-dialog.paper-dialog{width:min(850px,calc(100vw - 28px))}
-.study-dialog .dialog-actions{position:sticky;bottom:-1px;background:white;padding:8px 0;z-index:5}
+.study-dialog .dialog-actions{position:sticky;bottom:-1px;background:transparent;padding:8px 0;z-index:5;border-top:0;pointer-events:none}
+.study-dialog .dialog-actions>*{pointer-events:auto;box-shadow:0 2px 10px rgba(20,24,33,.12)}
 .study-actions{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
 .toolbar .study-actions{margin:0}
 .question-checks{position:relative;max-height:65dvh;overflow:auto;overscroll-behavior:contain}
@@ -11,7 +12,7 @@
 .check-detail{display:grid;gap:12px;padding:12px 14px 16px;line-height:1.7}
 .check-detail h3{margin:0;font-size:14px;color:#25364c}
 .check-detail p{margin:4px 0 0;color:#202735}
-.check-detail mark{background:#ffeb91;color:inherit;border-radius:2px}
+.check-detail mark{background:#ffdf57;color:inherit;border-radius:1px}
 .reading-explain-page{margin-inline-start:8px;font-size:.85rem;font-weight:400;color:#475569}
 .coach-evidence{border-left:3px solid #aabfd8;padding:8px 12px;background:#f5f8fc}
 .coach-evidence blockquote{margin:6px 0 0;line-height:1.55}
