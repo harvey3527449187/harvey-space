@@ -3,57 +3,173 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f8f6fa">
+  <meta name="theme-color" content="#f3ede2">
   <title>Harvey Space · 个人工作台</title>
-  <link rel="stylesheet" href="space.css">
-  <link rel="stylesheet" href="module-nav.css">
-  <link rel="stylesheet" href="workspace.css">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("harvey.space.theme");
+        if (saved === "dark" || (!saved && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
+          document.documentElement.dataset.theme = "dark";
+        }
+        if (localStorage.getItem("harvey.space.rail") === "expanded") {
+          document.documentElement.dataset.rail = "expanded";
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="space.css?v=20261130">
+  <link rel="stylesheet" href="module-nav.css?v=20261130">
+  <link rel="stylesheet" href="workspace.css?v=20261130">
   <script src="harvey-cloud.js?v=4" defer></script>
-  <script src="workspace.js" defer></script>
+  <script src="workspace.js?v=20261130" defer></script>
 </head>
 <body>
-  <div class="shell workspace-shell">
-    <aside class="sidebar" aria-label="工作区侧栏">
-      <div class="sidebar-brand">
-        <a class="wordmark" href="#/today" lang="en"><span class="wordmark-icon" aria-hidden="true"></span> Harvey Space</a>
-        <span class="sidebar-subtitle">个人工作台</span>
+  <div class="atelier-layout">
+    <!-- Innovative Left Floating Book-Spine Icon Rail (Collapsible / Expandable) -->
+    <aside class="spine-rail" aria-label="书房侧边导览">
+      <div class="spine-top">
+        <a class="spine-brand" href="#/today" aria-label="Harvey Space 首页">
+          <span class="brand-seal" aria-hidden="true">H</span>
+          <span class="spine-brand-text" lang="en">Harvey <em>Space</em></span>
+        </a>
+        <button type="button" class="rail-expand-btn" id="rail-toggle" aria-label="展开或收起侧边栏" title="展开 / 收起侧栏">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
       </div>
-      <nav class="sidebar-nav" aria-label="工作区导航">
-        <div class="nav-group">
-          <h2>工作台</h2>
-          <ul>
-            <li><a href="#/today" data-view="today" aria-current="page"><span class="widget-icon" aria-hidden="true">⊞</span>今日概览</a></li>
-            <li><a href="#/tasks" data-view="tasks"><span class="widget-icon" aria-hidden="true">✓</span>每日待办</a></li>
-            <li><a href="#/timetable" data-view="timetable"><span class="widget-icon calendar-icon" aria-hidden="true"></span>每周课表</a></li>
-            <li><a href="#/countdowns" data-view="countdowns"><span class="widget-icon clock-icon" aria-hidden="true"></span>事件倒计时</a></li>
-            <li><a href="#/reminders" data-view="reminders"><span class="widget-icon" aria-hidden="true">!</span>提醒事项</a></li>
-            <li><a href="#/notes" data-view="notes"><span class="widget-icon" aria-hidden="true">≡</span>随手记</a></li>
-          </ul>
+
+      <nav class="spine-nav" aria-label="工作台与学习模块">
+        <div class="spine-group" role="group" aria-label="工作台">
+          <a href="#/today" data-view="today" aria-current="page" data-tip="今日概览">
+            <span class="rail-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>
+            <span class="rail-label">概览</span>
+            <span class="rail-full">今日概览</span>
+          </a>
+          <a href="#/tasks" data-view="tasks" data-tip="每日待办">
+            <span class="rail-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
+            <span class="rail-label">待办</span>
+            <span class="rail-full">每日待办</span>
+          </a>
+          <a href="#/timetable" data-view="timetable" data-tip="每周课表">
+            <span class="rail-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
+            <span class="rail-label">课表</span>
+            <span class="rail-full">每周课表</span>
+          </a>
+          <a href="#/countdowns" data-view="countdowns" data-tip="事件倒计时">
+            <span class="rail-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg></span>
+            <span class="rail-label">倒计时</span>
+            <span class="rail-full">事件倒计时</span>
+          </a>
+          <a href="#/reminders" data-view="reminders" data-tip="提醒事项">
+            <span class="rail-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
+            <span class="rail-label">提醒</span>
+            <span class="rail-full">提醒事项</span>
+          </a>
+          <a href="#/notes" data-view="notes" data-tip="随手记">
+            <span class="rail-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>
+            <span class="rail-label">笔记</span>
+            <span class="rail-full">随手记</span>
+          </a>
         </div>
-        <div class="nav-group" id="study-navigation">
-          <h2>学习模块</h2>
-          <ul>
-            <li><a href="#/ielts" data-view="ielts" data-src="ielts/IELTS18%20Practice/library.html" data-title="IELTS Academic"><span class="widget-icon study-icon study-ielts" aria-hidden="true">I</span>IELTS Academic</a></li>
-            <li><a href="#/vocabulary" data-view="vocabulary" data-src="vocabulary/背单词.html" data-title="Vocabulary"><span class="widget-icon study-icon study-vocabulary" aria-hidden="true">Aa</span>Vocabulary</a></li>
-            <li><a href="#/reading" data-view="reading" data-src="reading/index.html" data-title="English Reading"><span class="widget-icon study-icon study-reading" aria-hidden="true">R</span>English Reading</a></li>
-          </ul>
+
+        <div class="spine-ornament" aria-hidden="true"><span>◆</span></div>
+
+        <div class="spine-group spine-group--study" id="study-navigation" role="group" aria-label="学习书房">
+          <a href="#/ielts" data-view="ielts" data-src="ielts/IELTS18%20Practice/library.html" data-title="IELTS Academic" data-tip="IELTS Academic">
+            <span class="rail-ico rail-ico--monogram" aria-hidden="true">IE</span>
+            <span class="rail-label" lang="en">IELTS</span>
+            <span class="rail-full" lang="en">IELTS Academic</span>
+          </a>
+          <a href="#/vocabulary" data-view="vocabulary" data-src="vocabulary/背单词.html" data-title="Vocabulary" data-tip="Vocabulary">
+            <span class="rail-ico rail-ico--monogram" aria-hidden="true">Aa</span>
+            <span class="rail-label" lang="en">Vocab</span>
+            <span class="rail-full" lang="en">Vocabulary</span>
+          </a>
+          <a href="#/reading" data-view="reading" data-src="reading/index.html" data-title="English Reading" data-tip="English Reading">
+            <span class="rail-ico rail-ico--monogram" aria-hidden="true">Rd</span>
+            <span class="rail-label" lang="en">Read</span>
+            <span class="rail-full" lang="en">English Reading</span>
+          </a>
         </div>
       </nav>
-      <div class="sidebar-footer">
-        <button type="button" class="data-button" data-action="settings">数据管理</button>
-        <button type="button" class="data-button" id="open-harvey-cloud">全站云同步</button>
+
+      <div class="spine-bottom">
+        <button type="button" class="rail-timer-pill" id="rail-timer-pill" hidden title="点击暂停或继续专注计时">
+          <span class="timer-dot" aria-hidden="true"></span>
+          <span id="rail-timer-text">25:00</span>
+        </button>
+        <button type="button" class="spine-quick" data-action="quick" aria-label="快速添加记录" title="快速记录">
+          <span class="rail-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>
+          <span class="rail-full">快速记录</span>
+        </button>
+        <div class="spine-utils">
+          <button type="button" class="spine-util-btn" id="theme-toggle" aria-label="切换深浅色主题" title="切换深浅色模式">
+            <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <span class="rail-full" id="theme-toggle-label">深色模式</span>
+          </button>
+          <button type="button" class="spine-util-btn" id="open-harvey-cloud" aria-label="全站云同步" title="全站云同步">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+            <span class="rail-full">全站云同步</span>
+          </button>
+          <button type="button" class="spine-util-btn" data-action="settings" aria-label="数据管理与备份" title="数据管理与备份">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span class="rail-full">数据备份</span>
+          </button>
+        </div>
       </div>
     </aside>
 
-    <main class="workspace-main" id="workspace-main">
-      <header class="poster" id="workspace-poster" aria-labelledby="poster-title">
-        <div class="poster-copy">
-          <time id="today-date" class="hero-date"></time>
-          <h1 id="poster-title" lang="en">Harvey <span>Space</span></h1>
-          <p class="hero-label">个人工作台</p>
+    <!-- Main Atelier Desk Canvas -->
+    <main class="desk-canvas" id="workspace-main">
+      <!-- Daily Dispatch Hero with Enlarged Arch Book Artwork -->
+      <header class="dispatch" id="workspace-poster" aria-labelledby="poster-title">
+        <div class="dispatch-content">
+          <div class="dispatch-lead">
+            <div class="dispatch-meta">
+              <span class="dispatch-issue" lang="en">HARVEY SPACE · VOL. 2026</span>
+              <time id="today-date" class="dispatch-date"></time>
+            </div>
+            <h1 id="poster-title">
+              <span id="hero-greeting-en" class="greeting-en" lang="en">Good Day,</span>
+              <span class="greeting-name" lang="en">Harvey.</span>
+            </h1>
+            <p id="hero-greeting-zh" class="dispatch-sub">专注当日计划、课程节奏与英语精进的私人书房。</p>
+          </div>
+
+          <div class="dispatch-passes" aria-label="学习书房直达">
+            <a class="study-pass" href="#/ielts">
+              <span class="pass-num" lang="en">01</span>
+              <div class="pass-body">
+                <strong lang="en">IELTS Academic</strong>
+                <span>剑桥 17–19 真题精听与模拟</span>
+              </div>
+              <span class="pass-arrow" aria-hidden="true">→</span>
+            </a>
+            <a class="study-pass" href="#/vocabulary">
+              <span class="pass-num" lang="en">02</span>
+              <div class="pass-body">
+                <strong lang="en">Vocabulary</strong>
+                <span>记忆曲线复习与拼写训练</span>
+              </div>
+              <span class="pass-arrow" aria-hidden="true">→</span>
+            </a>
+            <a class="study-pass" href="#/reading">
+              <span class="pass-num" lang="en">03</span>
+              <div class="pass-body">
+                <strong lang="en">English Reading</strong>
+                <span>原版精读、划词翻译与笔记</span>
+              </div>
+              <span class="pass-arrow" aria-hidden="true">→</span>
+            </a>
+          </div>
         </div>
-        <div class="poster-art">
-          <img src="open-book.png" width="1254" height="1254" alt="">
+
+        <div class="dispatch-showcase" aria-hidden="true">
+          <div class="book-arch-hero">
+            <img src="open-book.png" width="1254" height="1254" alt="">
+            <span class="book-plate-caption" lang="en">EX LIBRIS · HARVEY</span>
+          </div>
         </div>
       </header>
 
@@ -61,69 +177,164 @@
       <p id="storage-notice" class="workspace-notice" role="status" hidden></p>
       <noscript><p class="workspace-notice">请启用 JavaScript 以使用工作台。</p></noscript>
 
+      <!-- Asymmetric 12-Column Editorial Desk -->
       <section id="dashboard" class="dashboard" aria-labelledby="dashboard-title">
-        <div class="dashboard-head" id="overview-header">
-          <div>
-            <h2 id="dashboard-title">今日概览</h2>
+        <div class="desk-ribbon" id="overview-header">
+          <div class="desk-ribbon-left">
+            <h2 id="dashboard-title">今日桌台</h2>
+            <span class="ribbon-sep" aria-hidden="true">/</span>
             <p id="today-summary"></p>
           </div>
-          <button type="button" class="action primary" data-action="quick">＋ 快速添加</button>
         </div>
-        <div class="widget-grid">
+
+        <div class="desk-grid">
           <section class="widget tasks" id="tasks" aria-labelledby="tasks-title">
             <header class="widget-header">
-              <div class="widget-heading"><span class="widget-icon" aria-hidden="true">✓</span><h3 id="tasks-title">每日待办</h3></div>
-              <button type="button" class="action" data-add="task">＋ 待办</button>
+              <div class="widget-heading">
+                <span class="widget-kicker" lang="en">CHECKLIST</span>
+                <h3 id="tasks-title">每日待办</h3>
+              </div>
+              <button type="button" class="action" data-add="task">＋ 详细添加</button>
             </header>
-            <div class="task-controls">
-              <label for="task-day">查看日期</label>
-              <input type="date" id="task-day">
-              <button type="button" class="quiet" data-action="today-tasks">回到今天</button>
+            <div class="task-bar">
+              <div class="task-controls">
+                <label for="task-day" class="sr-only">查看日期</label>
+                <input type="date" id="task-day">
+                <button type="button" class="quiet" data-action="today-tasks">回到今天</button>
+              </div>
+              <div class="task-progress">
+                <progress id="task-progress" value="0" max="1" aria-label="待办完成进度"></progress>
+                <span id="task-count"></span>
+              </div>
             </div>
-            <div class="task-progress"><progress id="task-progress" value="0" max="1" aria-label="待办完成进度"></progress><span id="task-count"></span></div>
+            <form class="inline-quick-form" id="quick-task-form">
+              <input type="text" id="quick-task-input" placeholder="输入待办事项，按 Enter 直接添加…" maxlength="90" autocomplete="off">
+              <button type="submit" class="inline-quick-btn">添加</button>
+            </form>
             <ul id="task-list" class="item-list"></ul>
+          </section>
+
+          <section class="widget countdown" id="countdowns" aria-labelledby="countdowns-title">
+            <header class="widget-header">
+              <div class="widget-heading">
+                <span class="widget-kicker" lang="en">MILESTONE</span>
+                <h3 id="countdowns-title">事件倒计时</h3>
+              </div>
+              <button type="button" class="action" data-add="countdown">＋ 添加</button>
+            </header>
+            <div class="countdown-body-wrap">
+              <div class="countdown-art-badge" aria-hidden="true">
+                <img src="assets/retro-timepiece.jpg" alt="">
+              </div>
+              <div class="countdown-main">
+                <div id="countdown-feature" class="countdown-feature" hidden></div>
+                <ul id="countdown-list" class="item-list"></ul>
+              </div>
+            </div>
+          </section>
+
+          <!-- Mid-Century Brass Focus Timer -->
+          <section class="desk-card focus-timer-card" id="focus-timer" aria-labelledby="focus-timer-title">
+            <header class="widget-header">
+              <div class="widget-heading">
+                <span class="widget-kicker" lang="en">CHRONOMETER</span>
+                <h3 id="focus-timer-title">专注时钟</h3>
+              </div>
+              <span class="timer-status-badge" id="timer-status-label" lang="en">READY</span>
+            </header>
+            <div class="timer-body">
+              <div class="timer-dial-wrap">
+                <svg class="timer-dial" viewBox="0 0 180 180" aria-hidden="true">
+                  <circle class="dial-outer" cx="90" cy="90" r="82"/>
+                  <circle class="dial-ticks" cx="90" cy="90" r="74" stroke-dasharray="2 10.9"/>
+                  <circle class="dial-track" cx="90" cy="90" r="64"/>
+                  <circle class="dial-progress" id="timer-ring" cx="90" cy="90" r="64" stroke-dasharray="402.12" stroke-dashoffset="0"/>
+                </svg>
+                <div class="timer-readout">
+                  <output id="timer-display" class="timer-digits">25:00</output>
+                  <span id="timer-caption" class="timer-caption">25 分钟专注</span>
+                </div>
+              </div>
+              <div class="timer-controls-col">
+                <div class="timer-presets" role="group" aria-label="选择专注时长">
+                  <button type="button" class="preset-btn" data-minutes="15">15 分</button>
+                  <button type="button" class="preset-btn active" data-minutes="25" aria-pressed="true">25 分</button>
+                  <button type="button" class="preset-btn" data-minutes="45">45 分</button>
+                  <button type="button" class="preset-btn" data-minutes="60">60 分</button>
+                </div>
+                <label class="timer-custom">
+                  <span>自定义</span>
+                  <input type="number" id="timer-custom-min" min="1" max="180" value="25" aria-label="自定义专注分钟数">
+                  <span>分钟</span>
+                </label>
+                <div class="timer-actions">
+                  <button type="button" class="action primary timer-start-btn" id="timer-start-btn">开始专注</button>
+                  <button type="button" class="action" id="timer-reset-btn">重置</button>
+                </div>
+              </div>
+            </div>
           </section>
 
           <section class="widget timetable" id="timetable" aria-labelledby="timetable-title">
             <header class="widget-header">
-              <div class="widget-heading"><span class="widget-icon calendar-icon" aria-hidden="true"></span><h3 id="timetable-title">每周课表</h3></div>
+              <div class="widget-heading">
+                <span class="widget-kicker" lang="en">SCHEDULE</span>
+                <h3 id="timetable-title">每周课表</h3>
+              </div>
               <button type="button" class="action" data-add="course">＋ 课程</button>
             </header>
             <div id="week-days" class="week-days" role="group" aria-label="按星期查看课程"></div>
             <ul id="course-list" class="item-list"></ul>
           </section>
 
-          <section class="widget countdown" id="countdowns" aria-labelledby="countdowns-title">
-            <header class="widget-header">
-              <div class="widget-heading"><span class="widget-icon clock-icon" aria-hidden="true"></span><h3 id="countdowns-title">事件倒计时</h3></div>
-              <button type="button" class="action" data-add="countdown">＋ 倒计时</button>
-            </header>
-            <div id="countdown-feature" class="countdown-feature" hidden></div>
-            <ul id="countdown-list" class="item-list"></ul>
-          </section>
-
           <section class="widget reminders" id="reminders" aria-labelledby="reminders-title">
             <header class="widget-header">
-              <div class="widget-heading"><span class="widget-icon" aria-hidden="true">!</span><h3 id="reminders-title">提醒事项</h3></div>
-              <button type="button" class="action" data-add="reminder">＋ 提醒</button>
+              <div class="widget-heading">
+                <span class="widget-kicker" lang="en">ALERTS</span>
+                <h3 id="reminders-title">提醒事项</h3>
+              </div>
+              <div class="widget-header-actions">
+                <button type="button" class="quiet sound-toggle" id="reminder-sound-toggle" aria-pressed="true" title="开关到点提示音">🔔 提示音开</button>
+                <button type="button" class="action" data-add="reminder">＋ 提醒</button>
+              </div>
             </header>
             <ul id="reminder-list" class="item-list"></ul>
           </section>
 
           <section class="widget notes" id="notes" aria-labelledby="notes-title">
             <header class="widget-header">
-              <div class="widget-heading"><span class="widget-icon" aria-hidden="true">≡</span><h3 id="notes-title">随手记</h3></div>
-              <button type="button" class="action" data-add="note">＋ 笔记</button>
+              <div class="widget-heading">
+                <span class="widget-kicker" lang="en">FIELD NOTES</span>
+                <h3 id="notes-title">随手记</h3>
+              </div>
+              <button type="button" class="action" data-add="note">＋ 详细笔记</button>
             </header>
-            <ul id="note-list" class="item-list"></ul>
+            <div class="notes-editorial-wrap">
+              <figure class="notes-illustration" aria-hidden="true">
+                <img src="assets/retro-lamp.jpg" alt="">
+                <figcaption lang="en">STUDY CORNER · FIELD NOTES</figcaption>
+              </figure>
+              <div class="notes-content-col">
+                <form class="inline-quick-form inline-quick-form--notes" id="quick-note-form">
+                  <input type="text" id="quick-note-input" placeholder="记下一句灵感、生词或待办线索，按 Enter 立即保存…" maxlength="500" autocomplete="off">
+                  <button type="submit" class="inline-quick-btn">记下</button>
+                </form>
+                <ul id="note-list" class="item-list"></ul>
+              </div>
+            </div>
           </section>
         </div>
       </section>
 
+      <!-- Full-Width Immersive Study Canvas -->
       <section class="study-view" id="study-view" aria-labelledby="study-title" hidden>
         <header class="study-header">
-          <h1 id="study-title" lang="en"></h1>
-          <a class="action" id="study-standalone" target="_blank" rel="noopener">在新标签页打开</a>
+          <div class="study-header-left">
+            <a class="quiet study-back" href="#/today">← 返回桌台</a>
+            <span class="masthead-divider" aria-hidden="true"></span>
+            <h1 id="study-title" lang="en"></h1>
+          </div>
+          <a class="action" id="study-standalone" target="_blank" rel="noopener">独立标签页打开 ↗</a>
         </header>
         <div class="study-frames" id="study-frames"></div>
       </section>
@@ -139,17 +350,17 @@
   </dialog>
   <input type="file" id="backup-file" accept=".json,application/json" hidden>
   <dialog id="harvey-cloud-dialog" aria-labelledby="harvey-cloud-title">
-    <div class="dialog-header">
+    <header class="dialog-header">
       <h2 id="harvey-cloud-title">全站云同步</h2>
       <button type="button" class="close-dialog" data-cloud-close aria-label="关闭">×</button>
-    </div>
+    </header>
     <div class="cloud-dialog-content">
       <p class="dialog-info">在每台设备登录同一个同步账号。本机记录会与云端合并，后续修改会自动同步。以前从其他网址或本地文件使用的记录，可以先从原处导出，再在这里导入。</p>
       <form class="workspace-form" method="post">
-        <label class="form-field">Supabase 项目地址 <input name="url" type="url" placeholder="https://你的项目.supabase.co" required></label>
-        <label class="form-field">Publishable key <input name="key" placeholder="sb_publishable_…" autocomplete="off" spellcheck="false" required></label>
-        <label class="form-field">同步账号邮箱 <input name="email" type="email" autocomplete="username" required></label>
-        <label class="form-field">同步账号密码 <input name="password" type="password" autocomplete="current-password" required></label>
+        <label class="form-field"><span>Supabase 项目地址</span><input name="url" type="url" placeholder="https://你的项目.supabase.co" required></label>
+        <label class="form-field"><span>Publishable key</span><input name="key" placeholder="sb_publishable_…" autocomplete="off" spellcheck="false" required></label>
+        <label class="form-field"><span>同步账号邮箱</span><input name="email" type="email" autocomplete="username" required></label>
+        <label class="form-field"><span>同步账号密码</span><input name="password" type="password" autocomplete="current-password" required></label>
         <button class="action primary" type="submit" name="login">登录并同步</button>
       </form>
       <p role="status" aria-live="polite">尚未连接云同步。</p>
@@ -162,5 +373,167 @@
       <input type="file" id="harvey-cloud-backup" accept=".json,application/json" hidden>
     </div>
   </dialog>
+
+  <script>
+    (function () {
+      var h = new Date().getHours();
+      var en = document.getElementById("hero-greeting-en");
+      var zh = document.getElementById("hero-greeting-zh");
+      if (en) {
+        en.textContent = h < 6 ? "Late Night," : h < 12 ? "Good Morning," : h < 18 ? "Good Afternoon," : "Good Evening,";
+      }
+      if (zh) {
+        zh.textContent = h < 6 ? "夜色已深，整理完思绪早点休息。" : h < 12 ? "晨光正好，把今天最重要的事放在最前面。" : h < 18 ? "午后节奏稳步推进，保持专注。" : "晚间复盘时刻，沉淀今日所学与所思。";
+      }
+      var toggle = document.getElementById("theme-toggle");
+      var label = document.getElementById("theme-toggle-label");
+      function syncThemeUI() {
+        var isDark = document.documentElement.dataset.theme === "dark";
+        if (label) label.textContent = isDark ? "浅色模式" : "深色模式";
+        if (toggle) toggle.title = isDark ? "切换浅色模式" : "切换深色模式";
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute("content", isDark ? "#13110f" : "#f3ede2");
+      }
+      function broadcastTheme(theme) {
+        document.querySelectorAll("#study-frames iframe").forEach(function (frame) {
+          try {
+            frame.contentWindow.postMessage({ type: "harvey:theme-change", theme: theme }, "*");
+          } catch (e) {}
+        });
+      }
+      syncThemeUI();
+      if (toggle) {
+        toggle.addEventListener("click", function () {
+          var next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+          document.documentElement.dataset.theme = next;
+          try { localStorage.setItem("harvey.space.theme", next); } catch (e) {}
+          syncThemeUI();
+          broadcastTheme(next);
+        });
+      }
+      var railBtn = document.getElementById("rail-toggle");
+      if (railBtn) {
+        railBtn.addEventListener("click", function () {
+          var expanded = document.documentElement.dataset.rail === "expanded";
+          if (expanded) delete document.documentElement.dataset.rail;
+          else document.documentElement.dataset.rail = "expanded";
+          try { localStorage.setItem("harvey.space.rail", expanded ? "collapsed" : "expanded"); } catch (e) {}
+        });
+      }
+
+      /* Mid-Century Brass Focus Timer Controller */
+      (function () {
+        var CIRC = 2 * Math.PI * 64;
+        var totalSec = 25 * 60;
+        var remainSec = totalSec;
+        var running = false;
+        var intervalId = null;
+
+        var display = document.getElementById("timer-display");
+        var caption = document.getElementById("timer-caption");
+        var statusLabel = document.getElementById("timer-status-label");
+        var ring = document.getElementById("timer-ring");
+        var startBtn = document.getElementById("timer-start-btn");
+        var resetBtn = document.getElementById("timer-reset-btn");
+        var customInput = document.getElementById("timer-custom-min");
+        var presetBtns = Array.from(document.querySelectorAll(".preset-btn"));
+        var railPill = document.getElementById("rail-timer-pill");
+        var railText = document.getElementById("rail-timer-text");
+
+        function fmt(sec) {
+          var m = Math.floor(sec / 60);
+          var s = sec % 60;
+          return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+        }
+
+        function updateTimerUI() {
+          var text = fmt(remainSec);
+          if (display) display.textContent = text;
+          if (railText) railText.textContent = text;
+          if (ring) {
+            var ratio = totalSec > 0 ? remainSec / totalSec : 0;
+            ring.style.strokeDashoffset = String(CIRC * (1 - ratio));
+          }
+          if (startBtn) {
+            startBtn.textContent = running ? "暂停" : (remainSec < totalSec && remainSec > 0 ? "继续专注" : "开始专注");
+          }
+          if (statusLabel) {
+            statusLabel.textContent = running ? "FOCUSING" : (remainSec === 0 ? "DONE" : (remainSec < totalSec ? "PAUSED" : "READY"));
+          }
+          if (railPill) {
+            railPill.hidden = !running && remainSec === totalSec;
+            railPill.classList.toggle("is-paused", !running);
+          }
+          var locked = running;
+          presetBtns.forEach(function (b) { b.disabled = locked; });
+          if (customInput) customInput.disabled = locked;
+        }
+
+        function setMinutes(mins) {
+          var clamped = Math.max(1, Math.min(180, Math.round(Number(mins) || 25)));
+          totalSec = clamped * 60;
+          remainSec = totalSec;
+          if (customInput) customInput.value = String(clamped);
+          if (caption) caption.textContent = clamped + " 分钟专注";
+          presetBtns.forEach(function (b) {
+            var active = Number(b.dataset.minutes) === clamped;
+            b.classList.toggle("active", active);
+            b.setAttribute("aria-pressed", String(active));
+          });
+          updateTimerUI();
+        }
+
+        function stopInterval() {
+          if (intervalId) { clearInterval(intervalId); intervalId = null; }
+          running = false;
+        }
+
+        function toggleRun() {
+          if (running) {
+            stopInterval();
+            updateTimerUI();
+            return;
+          }
+          if (remainSec <= 0) remainSec = totalSec;
+          running = true;
+          updateTimerUI();
+          intervalId = setInterval(function () {
+            remainSec = Math.max(0, remainSec - 1);
+            if (remainSec === 0) {
+              stopInterval();
+              if (typeof window.harveyChime === "function") window.harveyChime("timer");
+              var noticeEl = document.getElementById("workspace-notice");
+              if (noticeEl) {
+                noticeEl.textContent = "专注时间完成！起身活动一下喝口水吧。";
+                noticeEl.hidden = false;
+              }
+            }
+            updateTimerUI();
+          }, 1000);
+        }
+
+        presetBtns.forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            if (!running) setMinutes(btn.dataset.minutes);
+          });
+        });
+        if (customInput) {
+          customInput.addEventListener("change", function () {
+            if (!running) setMinutes(customInput.value);
+          });
+        }
+        if (startBtn) startBtn.addEventListener("click", toggleRun);
+        if (railPill) railPill.addEventListener("click", toggleRun);
+        if (resetBtn) {
+          resetBtn.addEventListener("click", function () {
+            stopInterval();
+            remainSec = totalSec;
+            updateTimerUI();
+          });
+        }
+        updateTimerUI();
+      })();
+    })();
+  </script>
 </body>
 </html>

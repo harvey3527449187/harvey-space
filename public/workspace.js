@@ -34,6 +34,37 @@ let today = localDate(new Date());
 let viewedWeekday = new Date().getDay();
 let storageBroken = false;
 let noticeTimer;
+const chimedReminders = new Set();
+let soundEnabled = true;
+try {
+  soundEnabled = localStorage.getItem("harvey.space.sound") !== "off";
+} catch {}
+
+function playRetroChime(kind = "reminder") {
+  if (!soundEnabled) return;
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    const notes = kind === "timer" ? [523.25, 659.25, 783.99, 1046.5] : [587.33, 880];
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, now + i * 0.16);
+      gain.gain.setValueAtTime(0.0001, now + i * 0.16);
+      gain.gain.exponentialRampToValueAtTime(0.14, now + i * 0.16 + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.16 + 0.65);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + i * 0.16);
+      osc.stop(now + i * 0.16 + 0.7);
+    });
+    setTimeout(() => { ctx.close().catch(() => {}); }, 1600);
+  } catch {}
+}
+window.harveyChime = playRetroChime;
 
 function validEntry(entry) {
   if (!entry || !Object.hasOwn(labels, entry.type) || typeof entry.id !== "string" || !/^[a-z0-9-]{1,80}$/i.test(entry.id) ||
@@ -254,10 +285,17 @@ function updateMoment() {
     today = day;
     render();
   } else if (now.getTime() >= updateMoment.next) {
+    const nowMs = now.getTime();
+    const newlyDue = ofType("reminder").filter((entry) => !entry.done && moment(entry.at) <= nowMs && !chimedReminders.has(entry.id));
+    if (newlyDue.length) {
+      newlyDue.forEach((entry) => chimedReminders.add(entry.id));
+      playRetroChime("reminder");
+      notice("提醒已到时间：" + newlyDue.map((entry) => entry.title).join("、"));
+    }
     renderSummary(now);
-    renderCountdown(now.getTime());
-    renderReminders(now.getTime());
-    updateMoment.next = nextChange(now.getTime());
+    renderCountdown(nowMs);
+    renderReminders(nowMs);
+    updateMoment.next = nextChange(nowMs);
   } else {
     tickCountdown(now.getTime());
   }
@@ -439,7 +477,7 @@ function focusItem(id) {
 }
 
 function showSettings() {
-  showDialog("数据管理", '<p class="dialog-info">工作台记录保存在当前浏览器。可以在「全站云同步」里开启跨设备同步，也可以手动导出备份。</p>' +
+  showDialog("数据管理", '<p class="dialog-info">工作台数据保存在当前浏览器。导出备份后，可在另一台设备或浏览器导入。</p>' +
     '<div class="quick-options"><button class="action" type="button" data-action="export">导出备份</button>' +
     '<button class="action" type="button" data-action="import">导入备份</button></div>');
 }
@@ -551,6 +589,61 @@ window.addEventListener("storage", (event) => {
 });
 
 $("task-day").value = today;
+// Mark reminders that were already past-due on initial page load so they don't chime immediately on refresh
+{
+  const initNow = Date.now();
+  ofType("reminder").forEach((entry) => {
+    if (!entry.done && moment(entry.at) <= initNow) chimedReminders.add(entry.id);
+  });
+}
+
+// Inline quick-add for Tasks and Field Notes
+const quickTaskForm = $("quick-task-form");
+if (quickTaskForm) {
+  quickTaskForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const inputEl = $("quick-task-input");
+    const title = String(inputEl?.value ?? "").trim().slice(0, 90);
+    if (!title) return;
+    const entry = { id: crypto.randomUUID(), type: "task", title, day: taskDay(), repeat: false, important: false, checked: [] };
+    if (validEntry(entry) && persist([...items, entry])) {
+      inputEl.value = "";
+    }
+  });
+}
+
+const quickNoteForm = $("quick-note-form");
+if (quickNoteForm) {
+  quickNoteForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const inputEl = $("quick-note-input");
+    const raw = String(inputEl?.value ?? "").trim();
+    if (!raw) return;
+    const title = raw.length <= 28 ? raw : raw.slice(0, 26) + "…";
+    const body = raw.length <= 28 ? "" : raw.slice(0, 1500);
+    const entry = { id: crypto.randomUUID(), type: "note", title, body };
+    if (validEntry(entry) && persist([...items, entry])) {
+      inputEl.value = "";
+    }
+  });
+}
+
+const soundToggleBtn = $("reminder-sound-toggle");
+function syncSoundBtn() {
+  if (!soundToggleBtn) return;
+  soundToggleBtn.setAttribute("aria-pressed", String(soundEnabled));
+  soundToggleBtn.textContent = soundEnabled ? "🔔 提示音开" : "🔕 已静音";
+}
+if (soundToggleBtn) {
+  syncSoundBtn();
+  soundToggleBtn.addEventListener("click", () => {
+    soundEnabled = !soundEnabled;
+    try { localStorage.setItem("harvey.space.sound", soundEnabled ? "on" : "off"); } catch {}
+    syncSoundBtn();
+    if (soundEnabled) playRetroChime("reminder");
+  });
+}
+
 render();
 showView();
 setInterval(updateMoment, 1000);
