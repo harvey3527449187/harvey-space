@@ -30,14 +30,15 @@ function applyExamPreferences(){
   if(control){ control.value=volume; audio.volume=volume; }
 }
 function retainedHighlights(record){
-  return Object.fromEntries(['marks','textMarks','readingTranslationMarks','transcriptMarks','transcriptChineseMarks']
+  return Object.fromEntries(['marks','textMarks','readingTranslationMarks','transcriptMarks','transcriptChineseMarks','deletedHighlightBatches']
     .filter(field=>record?.[field]).map(field=>[field,record[field]]));
 }
 
 function resetPractice(key){
-  const highlights=retainedHighlights(attempts[key]);
-  if(Object.keys(highlights).length)attempts[key]={...highlights,resetPending:true};
-  else delete attempts[key];
+  const record=attempts[key];
+  if(!record)return;
+  const answers=Object.fromEntries(Object.keys(record.answers||{}).map(question=>[question,'']));
+  attempts[key]={...retainedHighlights(record),answers,resetPending:true};
 }
 const put = () => {
   try {
@@ -159,8 +160,10 @@ function open(n,skill,inFull=false) {
   }
   const begin=()=>{
     closeDialog();
+    const saved=attempts[key];
+    if(saved && !saved.resetPending)return open(n,skill,inFull);
     const duration=['reading','writing'].includes(skill)?3600000:0;
-    attempt=attempts[key]={answers:{},flags:{},notes:{},textMarks:{},...retainedHighlights(attempts[key]),current:1,submitted:false,deadline:inFull&&duration?Date.now()+duration:0};
+    attempt=attempts[key]={answers:saved?.answers||{},flags:{},notes:{},textMarks:{},...retainedHighlights(attempts[key]),current:1,submitted:false,deadline:inFull&&duration?Date.now()+duration:0};
     if(!inFull && duration) attempt.remainingMs=duration;
     put();
     resume();
@@ -606,26 +609,57 @@ function review(hideAnswers=false) {
     ['Cancel',closeDialog],['Retry',()=>{closeDialog();resetPractice(getKey(n,skill,mock));put();open(n,skill,mock)},true],
   ]);
 }
+function refreshSyncedAnswers() {
+  for(const input of app.querySelectorAll('[data-answer]')){
+    const value=attempt.answers[input.dataset.answer]||'';
+    if(input.matches('.answer-choice'))input.setAttribute('aria-pressed',input.value===value);
+    else if(input.value!==value)input.value=value;
+  }
+  const essay=app.querySelector('#essay');
+  if(essay){
+    const value=attempt.answers[current]||'';
+    if(essay.value!==value)essay.value=value;
+    app.querySelector('#words').textContent=countWords(value)+' words';
+  }
+  for(const button of app.querySelectorAll('#work [data-flag]')){
+    button.setAttribute('aria-pressed',Boolean(attempt.flags[button.dataset.flag]));
+  }
+  renderNav(false);
+}
+
 window.addEventListener('storage', (event) => {
   if (event.key !== archiveKey || !event.newValue) return;
-  try {
-    const next = JSON.parse(event.newValue);
-    const activeKey = attempt && getKey(testNumber, section, full);
-    if (activeKey && next[activeKey]) {
-      Object.assign(attempt, next[activeKey]);
-      reconciledReadingHighlights.delete(attempt);
-      linkedReadingHighlights.delete(attempt);
-    }
-    attempts = activeKey && next[activeKey] ? {...next, [activeKey]: attempt} : next;
-    if(activeKey && next[activeKey] && !dialog.open && app.querySelector('#zoom')){
+  let next;
+  try { next=JSON.parse(event.newValue); } catch { return; }
+  const activeKey=attempt && getKey(testNumber,section,full);
+  const incoming=next[activeKey];
+  if(activeKey && incoming){
+    const highlightsChanged=['textMarks','readingTranslationMarks'].some(field=>
+      JSON.stringify(attempt[field])!==JSON.stringify(incoming[field]));
+    const answersChanged=['answers','flags'].some(field=>
+      JSON.stringify(attempt[field])!==JSON.stringify(incoming[field]));
+    for(const key of Object.keys(attempt))if(!Object.hasOwn(incoming,key))delete attempt[key];
+    Object.assign(attempt,incoming);
+    attempt.answers??={};
+    attempt.flags??={};
+    attempt.notes??={};
+    attempts={...next,[activeKey]:attempt};
+    if(app.querySelector('#zoom')){
       applyExamPreferences();
       applyZoom();
+      if(answersChanged)refreshSyncedAnswers();
     }
-    if (!attempt && !dialog.open) home();
-    else if (activeKey && !next[activeKey] && !dialog.open) home();
-    else if (activeKey && !dialog.open) refreshPaperHighlights(new Set(Object.keys(paperPages).map(Number)));
-  } catch {}
+    if(highlightsChanged){
+      reconciledReadingHighlights.delete(attempt);
+      linkedReadingHighlights.delete(attempt);
+      refreshPaperHighlights(new Set(Object.keys(paperPages).map(Number)));
+      changeHighlightButton();
+      refreshOpenReadingReference();
+    }
+  }else{
+    attempts=next;
+    if(!dialog.open)home();
+  }
 });
 
 home();
-window.HarveyCloud?.recoverIeltsHighlights?.().catch(()=>{});

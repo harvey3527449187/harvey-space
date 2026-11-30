@@ -34,16 +34,16 @@
   const ieltsModule = module => /^ielts(?:17|18|19)$/.test(module);
   const markId = mark => JSON.stringify(Object.entries(mark).sort(([a],[b]) => a.localeCompare(b)));
 
-  function mergeMarkTree(base, remote, local, keepDeleted=false) {
+  function mergeMarkTree(base, remote, local) {
     if ([base,remote,local].some(Array.isArray)) {
       const index = list => new Map((Array.isArray(list) ? list : []).filter(isRecord).map(mark => [markId(mark), mark]));
       const earlier=index(base), left=index(remote), right=index(local);
-      for (const [id,mark] of right) if (keepDeleted || !earlier.has(id) || left.has(id)) left.set(id,mark);
-      if (!keepDeleted) for (const id of earlier.keys()) if (!right.has(id)) left.delete(id);
+      for (const [id,mark] of right) if (!earlier.has(id) || left.has(id)) left.set(id,mark);
+      for (const id of earlier.keys()) if (!right.has(id)) left.delete(id);
       return [...left.values()];
     }
     const keys = new Set([...Object.keys(remote||{}), ...Object.keys(local||{})]);
-    return Object.fromEntries([...keys].map(key => [key,mergeMarkTree(field(base,key),field(remote,key),field(local,key),keepDeleted)]));
+    return Object.fromEntries([...keys].map(key => [key,mergeMarkTree(field(base,key),field(remote,key),field(local,key))]));
   }
 
   function merge(base, remote, local, module, path = []) {
@@ -164,32 +164,18 @@
     try { return stored(connectionKey); } catch { return undefined; }
   }
 
-  function restoreArchiveMarks(current,copy){
-    const recovered={...current};
-    for(const [id,record] of Object.entries(copy||{})){
-      const fields=Object.keys(record||{}).filter(field=>ieltsMarkFields.has(field) && Object.keys(record[field]||{}).length);
-      if(!fields.length)continue;
-      const next={...(recovered[id]||{answers:{},flags:{},notes:{},current:1,submitted:false,resetPending:true})};
-      for(const field of fields)next[field]=mergeMarkTree(undefined,record[field],next[field],true);
-      recovered[id]=next;
-    }
-    return recovered;
-  }
-
-  async function recoverIeltsHighlights(onlyModule){
-    const settings=connection();
-    if(!settings?.owner)return;
-    const targets=onlyModule?[onlyModule]:Object.keys(modules).filter(ieltsModule);
-    await Promise.all(targets.map(async module=>{
-      const key=settings.url+'/'+settings.owner+'/'+module;
-      const marker=key+'/highlight-recovery-v1';
-      if(await baseline(marker))return;
-      const copy=await baseline(key);
-      if(!isRecord(copy))return;
-      const current=stored(modules[module])||{};
-      const recovered=restoreArchiveMarks(current,copy);
-      if(!same(current,recovered))writeLocal(module,recovered);
-      await baseline(marker,true);
+  function withoutDeletedIeltsMarks(module, data) {
+    if (!ieltsModule(module) || !data) return data;
+    return Object.fromEntries(Object.entries(data).map(([id, record]) => {
+      if (!isRecord(record?.deletedHighlightBatches)) return [id, record];
+      const next = { ...record };
+      for (const key of ["textMarks", "readingTranslationMarks"]) {
+        if (!isRecord(record[key])) continue;
+        next[key] = Object.fromEntries(Object.entries(record[key]).map(([location, marks]) => [
+          location, marks.filter(mark => !Object.hasOwn(record.deletedHighlightBatches, mark.batch)),
+        ]));
+      }
+      return [id, next];
     }));
   }
 
@@ -201,7 +187,6 @@
       }
     },
     enabled() { return Boolean(connection()?.owner); },
-    recoverIeltsHighlights,
   };
   if (window !== window.top) return;
 
@@ -254,10 +239,7 @@
 
   async function syncModule(api, settings, session, module, initialRow) {
     const key = settings.url + "/" + session.user.id + "/" + module;
-    if(ieltsModule(module)) await recoverIeltsHighlights(module).catch(()=>{});
     const previous = await baseline(key);
-    const recoveryKey=key+'/highlight-cloud-recovery-v1';
-    const recovering=ieltsModule(module) && !(await baseline(recoveryKey));
     const captured = normalize(module, stored(modules[module]));
     // Missing browser data after a storage reset must not delete cloud data.
     let local = captured === undefined ? previous : captured;
@@ -266,10 +248,7 @@
       .eq("user_id", session.user.id).eq("module", module).maybeSingle();
     for (let attempt = 0; attempt < 4; attempt++) {
       if (module === "vocabulary" && previous === undefined && row) local = withoutStarterWords(local);
-      let data = merge(previous, row?.data, local, module);
-      if(recovering && (data || previous || local || row?.data)){
-        data=restoreArchiveMarks(restoreArchiveMarks(restoreArchiveMarks(data,previous),local),row?.data);
-      }
+      const data = withoutDeletedIeltsMarks(module, merge(previous, row?.data, local, module));
       if (data === undefined) return;
       if (!same(data, row?.data)) {
         const result = row
@@ -287,10 +266,9 @@
       }
       if (signingOut) return;
       const latest = normalize(module, stored(modules[module]));
-      const combined = merge(captured, data, latest, module);
+      const combined = withoutDeletedIeltsMarks(module, merge(captured, data, latest, module));
       if (combined !== undefined && !same(combined, latest)) writeLocal(module, combined);
       await baseline(key, data);
-      if(recovering)await baseline(recoveryKey,true);
       if (combined !== undefined && !same(combined, data)) schedule(100);
       return;
     }
@@ -353,7 +331,7 @@
   window.addEventListener("online", () => schedule(0));
   window.addEventListener("pageshow", () => schedule(0));
   document.addEventListener("visibilitychange", () => { if (!document.hidden) schedule(0); });
-  setInterval(() => { if (!document.hidden) schedule(0); }, 15000);
+  setInterval(() => { if (!document.hidden) schedule(0); }, 5000);
   schedule(0);
 
   if (!dialog) return;
@@ -399,7 +377,7 @@
         if (!Object.hasOwn(modules, module)) throw new Error("未知模块");
         const imported = normalize(module, data);
         const local = normalize(module, stored(modules[module]));
-        return [module, merge(undefined, local, imported, module)];
+        return [module, withoutDeletedIeltsMarks(module, merge(undefined, local, imported, module))];
       });
       if (!entries.length) throw new Error("没有记录");
       for (const [module, data] of entries) writeLocal(module, data);

@@ -617,7 +617,9 @@ function readingReferenceMarks(row,language){
   const marks=attempt?.readingTranslationMarks?.[row.key+':'+language]||[];
   if(section!=='reading' || !row.model)return marks;
   if(language==='en')return marks.concat(paperMarksToReading(row.model),paperMarksToReading(row.model,readingChinesePaperMarks()));
-  return marks.concat(readingChinesePairs(row).filter(pair=>paperMarksToReading(pair.model).length));
+  const linked=readingChinesePaperMarks();
+  return marks.concat(readingChinesePairs(row).filter(pair=>
+    paperMarksToReading(pair.model).length || paperMarksToReading(pair.model,linked).length));
 }
 
 function referenceTextHtml(tag,className,row,language,text){
@@ -658,10 +660,11 @@ function openStudyReference(title,rows,options={}){
 function installReferenceHighlights(rows,{text,model}){
   const highlight=dialog.querySelector('#reference-highlight');
   referenceSelectionChanged=undefined;
+  referenceHighlightsChanged=undefined;
   if(!highlight)return;
   const undo=dialog.querySelector('#reference-undo');
   const blocks=[...dialog.querySelectorAll('[data-reference-mark]')];
-  const saved=attempt.readingTranslationMarks??={};
+  const saved=()=>attempt.readingTranslationMarks??={};
   const references=new Map(rows.map(row=>[row.key,row]));
   if(text)references.set('selection:'+text,{key:'selection:'+text,model});
   const keyOf=block=>block.dataset.referenceMark;
@@ -670,7 +673,7 @@ function installReferenceHighlights(rows,{text,model}){
     let latest=0;
     const linked=readingChinesePaperMarks();
     for(const block of blocks){
-      for(const mark of saved[keyOf(block)]||[])latest=Math.max(latest,mark.batch||0);
+      for(const mark of saved()[keyOf(block)]||[])latest=Math.max(latest,mark.batch||0);
       for(const {page,line,from,to} of rowOf(block)?.model?.spans||[]){
         for(const marks of [attempt.textMarks?.[page],linked[page]]){
           for(const mark of marks||[]){
@@ -696,20 +699,26 @@ function installReferenceHighlights(rows,{text,model}){
     highlight.disabled=!selection().length;
     undo.disabled=!latestBatch();
   };
+  const repaintReference=()=>{
+    for(const block of blocks){
+      const html=formatHighlightedText(block.textContent,readingReferenceMarks(rowOf(block),block.lang));
+      if(block.innerHTML!==html)block.innerHTML=html;
+    }
+  };
   const repaint=()=>{
-    for(const block of blocks)block.innerHTML=formatHighlightedText(block.textContent,readingReferenceMarks(rowOf(block),block.lang));
+    repaintReference();
     refreshPaperHighlights(new Set(Object.keys(paperPages).map(Number)));
   };
   highlight.onpointerdown=undo.onpointerdown=event=>event.preventDefault();
   highlight.onclick=()=>{
     const spans=selection();
     if(!spans.length)return;
-    const batch=Math.max(Date.now(),latestBatch()+1);
+    const batch=newTextHighlightBatch();
     window.getSelection()?.removeAllRanges();
     for(const {block,from,to} of spans){
       const model=rowOf(block)?.model;
       if(block.lang==='en' && model)storeReadingPaperMarks(readingMarksToPaper(model,[{from,to,batch}]));
-      else (saved[keyOf(block)]??=[]).push({from,to,batch});
+      else (saved()[keyOf(block)]??=[]).push({from,to,batch});
     }
     linkedReadingHighlights.delete(attempt);
     repaint();
@@ -719,6 +728,7 @@ function installReferenceHighlights(rows,{text,model}){
   undo.onclick=()=>{
     const batch=latestBatch();
     if(!batch)return;
+    recordTextHighlightRemoval(batch);
     removeReadingReferenceBatch(batch);
     for(const [page,marks] of Object.entries(attempt.textMarks||{})){
       attempt.textMarks[page]=marks.filter(mark=>mark.batch!==batch);
@@ -728,11 +738,18 @@ function installReferenceHighlights(rows,{text,model}){
     put();
     refresh();
   };
+  referenceHighlightsChanged=()=>{
+    repaintReference();
+    refresh();
+  };
   referenceSelectionChanged=refresh;
   refresh();
 }
 
-let referenceSelectionChanged;
+let referenceSelectionChanged, referenceHighlightsChanged;
+function refreshOpenReadingReference(){
+  if(dialog.open && dialog.classList.contains('reading-translation-dialog'))referenceHighlightsChanged?.();
+}
 if(typeof document!=='undefined')document.addEventListener('selectionchange',()=>{
   if(dialog.open && dialog.classList.contains('reading-translation-dialog')) referenceSelectionChanged?.();
 });

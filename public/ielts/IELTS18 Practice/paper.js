@@ -249,10 +249,12 @@ function rememberSelection() {
 }
 
 function refreshPaperHighlights(pages) {
+  const changedPages=new Set([...pages].map(String));
   for(const span of document.querySelectorAll('#work .paper-line')){
     const page=paperLinePage(span);
-    if(!pages.has(page))continue;
+    if(!changedPages.has(String(page)))continue;
     const index=Number(span.dataset.line);
+    if(!paperPages[page]?.lines[index])continue;
     const original=paperPages[page].lines[index][4];
     const flow=span.dataset.sourceStart!==undefined;
     const marks=paperTextMarks(page).filter(mark=>mark.line===index);
@@ -262,11 +264,20 @@ function refreshPaperHighlights(pages) {
   }
 }
 
+function newTextHighlightBatch() {
+  // Keep chronological ordering with existing millisecond batches.
+  return Date.now()+crypto.getRandomValues(new Uint16Array(1))[0]/65536;
+}
+
+function recordTextHighlightRemoval(batch) {
+  (attempt.deletedHighlightBatches??={})[batch]=true;
+}
+
 function applyTextHighlight() {
   const selected=selectionInPaper()||savedTextSelection;
   if(!selected || selected.attempt!==attempt || !selected.area.isConnected)return;
   const pages=new Set();
-  const batch=Date.now();
+  const batch=newTextHighlightBatch();
   attempt.textMarks??={};
   for(const {page,...mark} of selected.lines){
     (attempt.textMarks[page]??=[]).push({...mark,batch});
@@ -282,6 +293,7 @@ function undoTextHighlight() {
   const pages=new Set([...document.querySelectorAll('#work .paper-line')].map(paperLinePage));
   const newest=Math.max(0,...[...pages].flatMap(page=>paperTextMarks(page).map(mark=>mark.batch)));
   if(!newest)return;
+  recordTextHighlightRemoval(newest);
   const changed=new Set();
   for(const [page,marks] of Object.entries(attempt.textMarks||{})){
     const remainder=marks.filter(mark=>mark.batch!==newest);
@@ -292,7 +304,7 @@ function undoTextHighlight() {
   }
   if(section==='reading'){
     removeReadingReferenceBatch(newest);
-    for(const page of pages)changed.add(page);
+    for(const page of Object.keys(paperPages))changed.add(Number(page));
   }
   window.getSelection()?.removeAllRanges();
   clearPaperSelection();
