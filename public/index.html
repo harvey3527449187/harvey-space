@@ -19,8 +19,9 @@
     })();
   </script>
   <link rel="stylesheet" href="space.css?v=20261130">
-  <link rel="stylesheet" href="module-nav.css?v=20261130">
+  <link rel="stylesheet" href="module-nav.css?v=20261130-2">
   <link rel="stylesheet" href="workspace.css?v=20261130">
+  <script src="module-sync.js?v=20261130-2"></script>
   <script src="harvey-cloud.js?v=4" defer></script>
   <script src="workspace.js?v=20261130" defer></script>
 </head>
@@ -270,6 +271,7 @@
                 <div class="timer-actions">
                   <button type="button" class="action primary timer-start-btn" id="timer-start-btn">开始专注</button>
                   <button type="button" class="action" id="timer-reset-btn">重置</button>
+                  <button type="button" class="action" id="timer-float-btn" title="打开或关闭悬浮/固定时钟">悬浮时钟</button>
                 </div>
               </div>
             </div>
@@ -421,13 +423,11 @@
         });
       }
 
-      /* Mid-Century Brass Focus Timer Controller */
+      /* Mid-Century Brass Focus Timer Controller (Backed by shared HarveyFocusTimer) */
       (function () {
+        var timer = window.HarveyFocusTimer;
+        if (!timer) return;
         var CIRC = 2 * Math.PI * 64;
-        var totalSec = 25 * 60;
-        var remainSec = totalSec;
-        var running = false;
-        var intervalId = null;
 
         var display = document.getElementById("timer-display");
         var caption = document.getElementById("timer-caption");
@@ -435,103 +435,73 @@
         var ring = document.getElementById("timer-ring");
         var startBtn = document.getElementById("timer-start-btn");
         var resetBtn = document.getElementById("timer-reset-btn");
+        var floatBtn = document.getElementById("timer-float-btn");
         var customInput = document.getElementById("timer-custom-min");
         var presetBtns = Array.from(document.querySelectorAll(".preset-btn"));
         var railPill = document.getElementById("rail-timer-pill");
         var railText = document.getElementById("rail-timer-text");
 
-        function fmt(sec) {
-          var m = Math.floor(sec / 60);
-          var s = sec % 60;
-          return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
-        }
-
-        function updateTimerUI() {
-          var text = fmt(remainSec);
+        function syncUI(snap) {
+          var text = timer.format(snap.remainSec);
+          var mins = Math.max(1, Math.round(snap.totalSec / 60));
           if (display) display.textContent = text;
           if (railText) railText.textContent = text;
+          if (caption) caption.textContent = mins + " 分钟专注";
+          if (customInput && document.activeElement !== customInput) {
+            customInput.value = String(mins);
+          }
           if (ring) {
-            var ratio = totalSec > 0 ? remainSec / totalSec : 0;
+            var ratio = snap.totalSec > 0 ? snap.remainSec / snap.totalSec : 0;
             ring.style.strokeDashoffset = String(CIRC * (1 - ratio));
           }
           if (startBtn) {
-            startBtn.textContent = running ? "暂停" : (remainSec < totalSec && remainSec > 0 ? "继续专注" : "开始专注");
+            startBtn.textContent = snap.running ? "暂停" : (snap.remainSec < snap.totalSec && snap.remainSec > 0 ? "继续专注" : "开始专注");
+          }
+          if (floatBtn) {
+            floatBtn.textContent = snap.visible ? "隐藏时钟" : "悬浮时钟";
           }
           if (statusLabel) {
-            statusLabel.textContent = running ? "FOCUSING" : (remainSec === 0 ? "DONE" : (remainSec < totalSec ? "PAUSED" : "READY"));
+            statusLabel.textContent = snap.running ? "FOCUSING" : (snap.remainSec === 0 ? "DONE" : (snap.remainSec < snap.totalSec ? "PAUSED" : "READY"));
           }
           if (railPill) {
-            railPill.hidden = !running && remainSec === totalSec;
-            railPill.classList.toggle("is-paused", !running);
+            railPill.hidden = !snap.running && snap.remainSec === snap.totalSec;
+            railPill.classList.toggle("is-paused", !snap.running);
+            railPill.title = snap.visible ? "点击暂停或继续专注计时" : "点击重新打开悬浮时钟";
           }
-          var locked = running;
-          presetBtns.forEach(function (b) { b.disabled = locked; });
-          if (customInput) customInput.disabled = locked;
-        }
-
-        function setMinutes(mins) {
-          var clamped = Math.max(1, Math.min(180, Math.round(Number(mins) || 25)));
-          totalSec = clamped * 60;
-          remainSec = totalSec;
-          if (customInput) customInput.value = String(clamped);
-          if (caption) caption.textContent = clamped + " 分钟专注";
           presetBtns.forEach(function (b) {
-            var active = Number(b.dataset.minutes) === clamped;
+            var active = Number(b.dataset.minutes) === mins;
             b.classList.toggle("active", active);
             b.setAttribute("aria-pressed", String(active));
+            b.disabled = snap.running;
           });
-          updateTimerUI();
-        }
-
-        function stopInterval() {
-          if (intervalId) { clearInterval(intervalId); intervalId = null; }
-          running = false;
-        }
-
-        function toggleRun() {
-          if (running) {
-            stopInterval();
-            updateTimerUI();
-            return;
-          }
-          if (remainSec <= 0) remainSec = totalSec;
-          running = true;
-          updateTimerUI();
-          intervalId = setInterval(function () {
-            remainSec = Math.max(0, remainSec - 1);
-            if (remainSec === 0) {
-              stopInterval();
-              if (typeof window.harveyChime === "function") window.harveyChime("timer");
-              var noticeEl = document.getElementById("workspace-notice");
-              if (noticeEl) {
-                noticeEl.textContent = "专注时间完成！起身活动一下喝口水吧。";
-                noticeEl.hidden = false;
-              }
-            }
-            updateTimerUI();
-          }, 1000);
+          if (customInput) customInput.disabled = snap.running;
         }
 
         presetBtns.forEach(function (btn) {
           btn.addEventListener("click", function () {
-            if (!running) setMinutes(btn.dataset.minutes);
+            timer.setMinutes(btn.dataset.minutes);
           });
         });
         if (customInput) {
           customInput.addEventListener("change", function () {
-            if (!running) setMinutes(customInput.value);
+            timer.setMinutes(customInput.value);
           });
         }
-        if (startBtn) startBtn.addEventListener("click", toggleRun);
-        if (railPill) railPill.addEventListener("click", toggleRun);
-        if (resetBtn) {
-          resetBtn.addEventListener("click", function () {
-            stopInterval();
-            remainSec = totalSec;
-            updateTimerUI();
+        if (startBtn) startBtn.addEventListener("click", function () { timer.toggleRun(); });
+        if (resetBtn) resetBtn.addEventListener("click", function () { timer.reset(); });
+        if (floatBtn) {
+          floatBtn.addEventListener("click", function () {
+            if (timer.getState().visible) timer.closeWidget();
+            else timer.openWidget();
           });
         }
-        updateTimerUI();
+        if (railPill) {
+          railPill.addEventListener("click", function () {
+            if (!timer.getState().visible) timer.openWidget();
+            else timer.toggleRun();
+          });
+        }
+        timer.subscribe(syncUI);
       })();
     })();
   </script>

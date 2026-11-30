@@ -111,3 +111,351 @@ a.nav-control:focus-visible {
   border-color: rgba(207, 160, 88, 0.4);
   background: rgba(207, 160, 88, 0.13);
 }
+
+/* ==========================================================================
+   Harvey Space · Global Floating / Pinned Focus Clock
+   ========================================================================== */
+body.harvey-clock-dragging {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+body.harvey-clock-dragging iframe {
+  pointer-events: none !important;
+}
+
+.harvey-clock {
+  --hc-bg: rgba(253, 250, 245, 0.96);
+  --hc-surface: rgba(244, 238, 228, 0.92);
+  --hc-ink: #1f1b16;
+  --hc-muted: #6e6357;
+  --hc-border: rgba(45, 36, 28, 0.16);
+  --hc-accent: #214e3d;
+  --hc-accent-hover: #193d2f;
+  --hc-accent-ink: #faf7f2;
+  --hc-brass: #b4833e;
+  --hc-brass-soft: rgba(180, 131, 62, 0.16);
+  --hc-shadow: 0 18px 42px -12px rgba(24, 18, 12, 0.28), 0 4px 12px rgba(24, 18, 12, 0.08);
+  --hc-mono: "JetBrains Mono", "Cascadia Mono", "SFMono-Regular", Consolas, ui-monospace, monospace;
+  --hc-sans: "Inter", "Segoe UI Variable", "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+
+  position: fixed;
+  z-index: 2147483000;
+  width: min(272px, calc(100vw - 24px));
+  border: 1px solid var(--hc-border);
+  border-radius: 18px;
+  background: var(--hc-bg);
+  color: var(--hc-ink);
+  box-shadow: var(--hc-shadow);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  font-family: var(--hc-sans);
+  overflow: hidden;
+  transition: box-shadow 180ms ease, border-color 180ms ease, width 180ms ease;
+  box-sizing: border-box;
+}
+
+.harvey-clock *,
+.harvey-clock *::before,
+.harvey-clock *::after {
+  box-sizing: border-box;
+}
+
+.harvey-clock[hidden] {
+  display: none !important;
+}
+
+:root[data-theme="dark"] .harvey-clock {
+  --hc-bg: rgba(28, 24, 20, 0.96);
+  --hc-surface: rgba(42, 36, 30, 0.94);
+  --hc-ink: #f1eadf;
+  --hc-muted: #aba092;
+  --hc-border: rgba(237, 230, 218, 0.16);
+  --hc-accent: #cfa058;
+  --hc-accent-hover: #ddb26d;
+  --hc-accent-ink: #1a1510;
+  --hc-brass: #cfa058;
+  --hc-brass-soft: rgba(207, 160, 88, 0.18);
+  --hc-shadow: 0 20px 46px -10px rgba(0, 0, 0, 0.62), 0 4px 14px rgba(0, 0, 0, 0.36);
+}
+
+.harvey-clock[data-mode="float"] {
+  right: 24px;
+  bottom: 24px;
+}
+
+.harvey-clock[data-mode="float"].is-positioned {
+  right: auto;
+  bottom: auto;
+}
+
+.harvey-clock[data-mode="float"].is-dragging {
+  box-shadow: 0 24px 56px -10px rgba(24, 18, 12, 0.38), 0 0 0 2px var(--hc-brass);
+  transition: none;
+}
+
+.harvey-clock[data-mode="pin"] {
+  width: min(244px, calc(100vw - 24px));
+  border-radius: 16px;
+}
+
+.harvey-clock[data-mode="pin"][data-corner="top-right"] {
+  top: 64px;
+  right: 16px;
+  bottom: auto;
+  left: auto;
+}
+
+.harvey-clock[data-mode="pin"][data-corner="bottom-right"] {
+  right: 16px;
+  bottom: 16px;
+  top: auto;
+  left: auto;
+}
+
+.harvey-clock[data-mode="pin"][data-corner="bottom-left"] {
+  left: 16px;
+  bottom: 16px;
+  top: auto;
+  right: auto;
+}
+
+.harvey-clock[data-mode="pin"][data-corner="top-left"] {
+  top: 64px;
+  left: 16px;
+  right: auto;
+  bottom: auto;
+}
+
+.harvey-clock__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px 8px;
+  border-bottom: 1px solid var(--hc-border);
+  background: var(--hc-surface);
+  touch-action: none;
+}
+
+.harvey-clock[data-mode="float"] .harvey-clock__head {
+  cursor: grab;
+}
+
+.harvey-clock[data-mode="float"].is-dragging .harvey-clock__head {
+  cursor: grabbing;
+}
+
+.harvey-clock__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--hc-muted);
+  letter-spacing: 0.02em;
+}
+
+.harvey-clock__grip {
+  display: inline-flex;
+  align-items: center;
+  opacity: 0.55;
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
+.harvey-clock[data-mode="pin"] .harvey-clock__grip {
+  display: none;
+}
+
+.harvey-clock__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--hc-brass);
+  flex-shrink: 0;
+}
+
+.harvey-clock[data-state="running"] .harvey-clock__dot {
+  animation: harveyClockPulse 1.4s ease-in-out infinite;
+}
+
+.harvey-clock[data-state="paused"] .harvey-clock__dot {
+  opacity: 0.45;
+}
+
+.harvey-clock[data-state="done"] .harvey-clock__dot {
+  background: #2f855a;
+}
+
+@keyframes harveyClockPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.35); opacity: 0.55; }
+}
+
+.harvey-clock__head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.harvey-clock__icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  min-width: 26px;
+  padding: 0 7px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--hc-muted);
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.harvey-clock__icon-btn:hover {
+  background: var(--hc-brass-soft);
+  color: var(--hc-ink);
+}
+
+.harvey-clock__icon-btn:focus-visible {
+  outline: 2px solid var(--hc-brass);
+  outline-offset: 1px;
+}
+
+.harvey-clock__close {
+  font-size: 1.05rem;
+  padding: 0;
+  width: 26px;
+}
+
+.harvey-clock__close:hover {
+  background: rgba(197, 48, 48, 0.14);
+  color: #c53030;
+}
+
+:root[data-theme="dark"] .harvey-clock__close:hover {
+  color: #fc8181;
+}
+
+.harvey-clock__body {
+  padding: 14px 16px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.harvey-clock[data-mode="pin"] .harvey-clock__body {
+  padding: 11px 14px 12px;
+  gap: 8px;
+}
+
+.harvey-clock__digits {
+  font: 700 2.95rem/1.02 var(--hc-mono);
+  letter-spacing: -0.04em;
+  color: var(--hc-ink);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  user-select: none;
+}
+
+.harvey-clock[data-mode="pin"] .harvey-clock__digits {
+  font-size: 2.35rem;
+}
+
+.harvey-clock__progress {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--hc-border);
+  overflow: hidden;
+}
+
+.harvey-clock__progress-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  background: var(--hc-brass);
+  transition: width 350ms linear;
+}
+
+.harvey-clock__controls {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  margin-top: 2px;
+}
+
+.harvey-clock__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 11px;
+  border: 1px solid var(--hc-border);
+  border-radius: 10px;
+  background: var(--hc-surface);
+  color: var(--hc-ink);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 650;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 140ms ease;
+}
+
+.harvey-clock__btn:hover {
+  border-color: var(--hc-brass);
+  transform: translateY(-1px);
+}
+
+.harvey-clock__btn:focus-visible {
+  outline: 2px solid var(--hc-brass);
+  outline-offset: 1px;
+}
+
+.harvey-clock__btn--primary {
+  flex: 1;
+  border-color: var(--hc-accent);
+  background: var(--hc-accent);
+  color: var(--hc-accent-ink);
+}
+
+.harvey-clock__btn--primary:hover {
+  background: var(--hc-accent-hover);
+  border-color: var(--hc-accent-hover);
+  color: var(--hc-accent-ink);
+}
+
+.harvey-clock__btn--icon {
+  width: 34px;
+  padding: 0;
+  font-size: 0.95rem;
+}
+
+.harvey-clock[data-mode="float"] .harvey-clock__corner-btn {
+  display: none;
+}
+
+@media (max-width: 520px) {
+  .harvey-clock {
+    width: min(244px, calc(100vw - 20px));
+  }
+  .harvey-clock__digits {
+    font-size: 2.35rem;
+  }
+  .harvey-clock[data-mode="pin"] .harvey-clock__digits {
+    font-size: 2.05rem;
+  }
+}
