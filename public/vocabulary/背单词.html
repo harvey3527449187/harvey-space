@@ -3063,7 +3063,7 @@
         return;
       }
       if(e.target?.matches("input, select, textarea")) return;
-      if(e.code==="Space"){
+      if(e.code==="Space" || e.key===" "){
         if(e.target?.closest(".vocab-scope")) return;
         var fam=$("familiarBtn");
         if(fam && !fam.hidden){ e.preventDefault(); fam.click(); }
