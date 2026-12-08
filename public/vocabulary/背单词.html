@@ -2035,6 +2035,16 @@
     if(state.settings.autoEnrich && needsEnrichment(key)) enrichWords([key]).then(function(){ renderDashboard(); });
   }
 
+  var STUDY_DEADLINE = "2026-12-29";
+  function daysBetween(fromStr, toStr){
+    var a = new Date(fromStr + "T00:00:00"), b = new Date(toStr + "T00:00:00");
+    return Math.round((b - a) / 86400000);
+  }
+  function sprintDaysLeft(today){
+    var diff = daysBetween(today || todayStr(), STUDY_DEADLINE);
+    return diff >= 0 ? diff + 1 : 0;
+  }
+
   /* ============ SM-2 复习 ============ */
   function review(key, grade){
     var w = state.words[key], today = todayStr();
@@ -2064,6 +2074,11 @@
         else if(w.repetition === 2) w.interval = 3;
         else w.interval = Math.max(3, Math.round(w.interval * w.easiness));
       }
+      // 12.29 冲刺期内：未标记“非常熟悉”且尚未充分巩固的词，下次复习不晚于 12.29
+      if(grade !== 3 && today < STUDY_DEADLINE && w.repetition < 4){
+        var maxSprintGap = Math.max(1, daysBetween(today, STUDY_DEADLINE));
+        if(w.interval > maxSprintGap) w.interval = maxSprintGap;
+      }
       w.due = addDays(today, w.interval);
     }
     save();
@@ -2081,32 +2096,57 @@
     save();
   }
 
+  function compareStudyPriority(words, keyOrder, a, b){
+    var first = words[a], second = words[b];
+    var unpracticedA = (!first.lastReview && !(first.repetition > 0)) ? 0 : 1;
+    var unpracticedB = (!second.lastReview && !(second.repetition > 0)) ? 0 : 1;
+    // 1. 没做过练习的词最优先
+    if(unpracticedA !== unpracticedB) return unpracticedA - unpracticedB;
+    // 2. 练过次数越少越优先
+    var repDiff = (first.repetition || 0) - (second.repetition || 0);
+    if(repDiff !== 0) return repDiff;
+    // 3. 越早加入的越优先
+    var addedDiff = (first.added || "9999-99-99").localeCompare(second.added || "9999-99-99");
+    if(addedDiff !== 0) return addedDiff;
+    // 4. 同日加入则按到期早晚、遗忘次数、原始加入顺序
+    if(unpracticedA === 1){
+      var dueDiff = (first.due || "").localeCompare(second.due || "");
+      if(dueDiff !== 0) return dueDiff;
+      var lapseDiff = (second.lapses || 0) - (first.lapses || 0);
+      if(lapseDiff !== 0) return lapseDiff;
+    }
+    return (keyOrder.get(a) || 0) - (keyOrder.get(b) || 0);
+  }
+
   function buildQueue(extraCount){
     var today = todayStr();
     var stored=state.studyPlan;
     if(!stored){
       try { stored=tryParse(localStorage.getItem(dailyPlanKey)); } catch(e){}
     }
-    dailyPlan=stored?.date===today && Array.isArray(stored.keys)?JSON.parse(JSON.stringify(stored)):{date:today,keys:[]};
+    var validPlan = stored?.date===today && Array.isArray(stored.keys) && stored.priorityVersion===2;
+    dailyPlan = validPlan ? JSON.parse(JSON.stringify(stored)) : {date:today, keys:[], priorityVersion:2};
     dailyPlan.extraCount ??= 0;
     dailyPlan.earlyKeys ??= [];
     dailyPlan.earlyDone ??= [];
     var words = state.words;
+    var keyOrder = new Map();
+    Object.keys(words).forEach(function(k, idx){ keyOrder.set(k, idx); });
     var scope = reviewableKeys();
     var early = new Set(dailyPlan.earlyKeys);
     var eligible = scope.filter(function(key){ return words[key].due <= today && !early.has(key); });
     var touched = new Set(Object.keys(words).filter(function(key){ return words[key].lastReview === today && !early.has(key); }));
     var saved = new Set(dailyPlan.keys);
-    var available = Math.max(0,dailyLimit+dailyPlan.extraCount-touched.size);
+    // 12.29 冲刺日均配额：保证在 12.29 前能覆盖全部未练词，同时至少保留 dailyLimit 上限
+    var daysLeft = sprintDaysLeft(today);
+    var effectiveLimit = dailyLimit;
+    if(daysLeft > 0){
+      var sprintPace = Math.ceil(eligible.length / daysLeft);
+      if(sprintPace > effectiveLimit) effectiveLimit = sprintPace;
+    }
+    var available = Math.max(0, effectiveLimit + dailyPlan.extraCount - touched.size);
     var due = eligible.filter(function(key){ return !touched.has(key) && !saved.has(key); });
-    due.sort(function(a,b){
-      var first = words[a], second = words[b];
-      var newFirst = !first.lastReview && !first.repetition;
-      var newSecond = !second.lastReview && !second.repetition;
-      return Number(newFirst)-Number(newSecond) ||
-        (newFirst ? (first.added || "").localeCompare(second.added || "") :
-          first.due.localeCompare(second.due) || (second.lapses||0)-(first.lapses||0));
-    });
+    due.sort(function(a,b){ return compareStudyPriority(words, keyOrder, a, b); });
     var remaining = new Set(eligible);
     var planned = dailyPlan.keys.filter(function(key){ return remaining.has(key) && !touched.has(key); }).slice(0,available);
     var openSlots = available-planned.length;
@@ -2116,7 +2156,7 @@
       dailyPlan.extraCount += extraDue;
       var extraEarly = scope.filter(function(key){
         return words[key].due > today && !touched.has(key) && !early.has(key);
-      }).sort(function(a,b){ return words[a].due.localeCompare(words[b].due); }).slice(0,extraCount-extraDue);
+      }).sort(function(a,b){ return compareStudyPriority(words, keyOrder, a, b); }).slice(0,extraCount-extraDue);
       dailyPlan.earlyKeys = dailyPlan.earlyKeys.concat(extraEarly);
     }
     dailyPlan.keys = dailyPlan.keys.concat(added);
@@ -2212,10 +2252,15 @@
     var today=todayStr(), due=0, fresh=0, mastered=0;
     var completed=completedToday();
     studyKeys().forEach(function(k){ var w=state.words[k]; if(w.repetition===0&&!w.lastReview) fresh++; else { if(w.due<=today) due++; if(w.interval>=21) mastered++; } });
+    var daysLeft = sprintDaysLeft(today);
+    var sprintHtml = daysLeft > 0
+      ? '<div class="dash-item"><b class="streak">'+daysLeft+' 天</b><span>距 12.29 截止</span></div>'
+      : '';
     el.innerHTML='<div class="dash-item"><b>'+completed+' / '+studyTarget+'</b><span>Completed today</span></div>'+
       '<div class="dash-item"><b>'+due+'</b><span>Due reviews</span></div>'+
       '<div class="dash-item"><b>'+fresh+'</b><span>New '+(includePhrases?'items':'words')+'</span></div>'+
-      '<div class="dash-item"><b>'+mastered+'</b><span>Mastered</span></div>'+ 
+      '<div class="dash-item"><b>'+mastered+'</b><span>Mastered</span></div>'+
+      sprintHtml+
       '<div class="dash-item"><b class="streak">'+streakDays()+'</b><span>Day streak</span></div>';
   }
   function playWord(key){
