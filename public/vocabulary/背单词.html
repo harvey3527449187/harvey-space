@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="vocabulary.css?v=5">
+<link rel="stylesheet" href="vocabulary.css?v=6">
 <link rel="stylesheet" href="../module-nav.css?v=20261130-3">
   <script src="../module-sync.js?v=20261130-3"></script>
 <title>Vocabulary · Harvey Space</title>
@@ -36,22 +36,26 @@
         <div class="dashboard" id="dashboard"></div>
       </aside>
       <div class="study-main">
-        <div class="mode-switch" role="group" aria-label="Study mode">
-          <button class="mode-btn active" data-mode="recall" aria-pressed="true">Meaning recall</button>
-          <button class="mode-btn" data-mode="spell" aria-pressed="false">Spelling practice</button>
+        <div class="study-toolbar">
+          <div class="mode-switch" role="group" aria-label="Study mode">
+            <button class="mode-btn active" data-mode="recall" aria-pressed="true">Meaning recall</button>
+            <button class="mode-btn" data-mode="spell" aria-pressed="false">Spelling practice</button>
+          </div>
+          <div class="vocab-scope">
+            <label><input type="checkbox" id="includePhrases" checked> Include phrases</label>
+            <button type="button" class="btn gray" id="importIelts" disabled>同步雅思高亮</button>
+            <button type="button" class="btn gray" id="openMarkedBtn">待整理高亮 <span class="marked-badge" id="markedCount">0</span></button>
+          </div>
         </div>
-        <div class="vocab-scope">
-          <label><input type="checkbox" id="includePhrases" checked> Include phrases</label>
-          <button type="button" class="btn gray" id="importIelts" disabled>同步雅思高亮</button>
-          <button type="button" class="btn gray" id="openMarkedBtn">待整理高亮 <span class="marked-badge" id="markedCount">0</span></button>
-          <span id="ieltsImportStatus" role="status"></span>
-        </div>
+        <div class="ielts-import-status" id="ieltsImportStatus" role="status"></div>
         <div id="studyView"></div>
       </div>
       <aside class="study-rail study-shortcuts" aria-labelledby="shortcuts-title">
         <h2 id="shortcuts-title">Keyboard shortcuts</h2>
         <dl class="recall-shortcuts">
           <div><dt>Choose an answer</dt><dd><kbd>1</kbd>–<kbd>4</kbd></dd></div>
+          <div><dt>Very familiar</dt><dd><kbd>Space</kbd></dd></div>
+          <div><dt>Listen</dt><dd><kbd>R</kbd></dd></div>
           <div><dt>Previous word</dt><dd><kbd>←</kbd></dd></div>
           <div><dt>Next word</dt><dd><kbd>→</kbd></dd></div>
         </dl>
@@ -2540,7 +2544,7 @@
       '<button class="audio-btn" id="audioBtn" aria-label="Listen to pronunciation">Listen</button></div>'+
       ctxAbove+'<div class="quiz-options" id="quizOptions">'+options+'</div>'+
       '<div class="card-footer"><div class="quiz-feedback" id="quizFeedback" role="status"></div>'+
-      '<button type="button" class="btn gray" id="familiarBtn">Very familiar</button></div></div>'+recallNavHtml()+ctxBelow+studyDictionaryHtml();
+      '<button type="button" class="btn gray" id="familiarBtn">Very familiar <kbd class="btn-kbd">Space</kbd></button></div></div>'+recallNavHtml()+ctxBelow+studyDictionaryHtml();
     $("studyDictionary").hidden=true;
     if(!phonetic && !isPhrase(key) && navigator.onLine!==false){
       ensurePhonetic(key).then(function(ph){
@@ -3007,18 +3011,25 @@
 
     document.addEventListener("keydown", function(e){
       if($("quickModal").classList.contains("open")){ if(e.key==="Escape"){ e.preventDefault(); closeQuickAdd(); } return; }
+      if($("markedModal").classList.contains("open")){ if(e.key==="Escape"){ e.preventDefault(); closeMarkedModal(); } return; }
       if(!$("study").classList.contains("active")) return;
-      if(e.target?.id==="familiarBtn") return;
       if(mode === "spell"){
         if(e.key === "Enter" && window._spellNext){ e.preventDefault(); window._spellNext(); }
         return;
       }
-      if(e.target?.matches("input, select, textarea") || (e.code==="Space"&&e.target?.closest(".vocab-scope"))) return;
+      if(e.target?.matches("input, select, textarea")) return;
+      if(e.code==="Space"){
+        if(e.target?.closest(".vocab-scope")) return;
+        var fam=$("familiarBtn");
+        if(fam && !fam.hidden){ e.preventDefault(); fam.click(); }
+        return;
+      }
+      if(e.target?.id==="familiarBtn") return;
       if(e.key>="1"&&e.key<="4"&&window._quizPick){ e.preventDefault(); window._quizPick(parseInt(e.key,10)-1); }
       else if(e.key==="Enter"&&window._quizNext){ e.preventDefault(); window._quizNext(); }
       else if(e.key==="ArrowLeft"&&window._quizPrev){ e.preventDefault(); window._quizPrev(); }
       else if(e.key==="ArrowRight"&&window._quizNext){ e.preventDefault(); window._quizNext(); }
-      else if(e.code==="Space"){ e.preventDefault(); if(window._curKey) playWord(window._curKey); }
+      else if((e.key==="r"||e.key==="R") && !e.ctrlKey && !e.metaKey && !e.altKey){ e.preventDefault(); if(window._curKey) playWord(window._curKey); }
     });
   }
 
