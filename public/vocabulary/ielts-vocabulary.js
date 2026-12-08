@@ -274,6 +274,25 @@
     }
     return out.replace(/\s+/g, ' ').trim();
   }
+  function cleanExtractedSentence(sentence, selection){
+    let s = String(sentence || '').replace(/\s+/g, ' ').trim();
+    if(!s) return '';
+    // Strip leading speaker tags or bullet/question markers (avoid stripping years like "1990 ...")
+    s = s.replace(/^[A-Z][A-Z ()/]{1,23}:\s+/, '').replace(/^(?:[•·▪–—-]\s+|\d{1,2}[.)]\s+)/, '').trim();
+    if(s.length < 18 || s.length > 450) return '';
+    if(!/^[A-Z"“'‘(]/.test(s)) return '';
+    if(!/[.!?]["”'’)\]]*$/.test(s)) return '';
+    if((s.match(/[A-Za-z]+/g) || []).length < 4) return '';
+    if(selection){
+      const norm = v => String(v).toLowerCase().replace(/[‘’]/g, "'").replace(/[^a-z0-9'\s-]+/g, ' ').replace(/\s+/g, ' ').trim();
+      const sNorm = ' ' + norm(s) + ' ';
+      const selNorm = norm(selection);
+      if(selNorm && !sNorm.includes(' ' + selNorm + ' ') && !sNorm.includes(selNorm)){
+        return '';
+      }
+    }
+    return s;
+  }
   function extractFullSentence(page, startIndex, endIndex, selection){
     const pageLines = page?.lines;
     if(!Array.isArray(pageLines) || !pageLines.length) return '';
@@ -328,7 +347,7 @@
       sentEnd = m.index + m[0].length;
       break;
     }
-    return full.slice(sentStart, sentEnd).trim();
+    return cleanExtractedSentence(full.slice(sentStart, sentEnd), selection);
   }
 
   function legacySelections(page,rectangles){
@@ -347,7 +366,7 @@
       if(!lines.length) return [];
       const text = lines.map(line=>line.text).join(' ');
       const fullExample = extractFullSentence(page, lines[0].index, lines[lines.length - 1].index, text) ||
-        lines.map(line=>line.example).join(' ');
+        cleanExtractedSentence(lines.map(line=>line.example).join(' '), text);
       return [{text, example: fullExample}];
     });
   }
@@ -380,7 +399,7 @@
         const firstPage = marks[0].page;
         const samePageMarks = marks.filter(m => m.page === firstPage);
         const fullExample = extractFullSentence(paper[firstPage], samePageMarks[0].index, samePageMarks[samePageMarks.length - 1].index, selection);
-        const example = fullExample || marks.map(({line}) => line.trim()).join(' ').replace(/\s+/g, ' ');
+        const example = fullExample || cleanExtractedSentence(marks.map(({line}) => line.trim()).join(' ').replace(/\s+/g, ' '), selection);
         const item=asEntry({text:selection,example,source});
         if(item)items.push(item);
         else skipped++;
@@ -411,8 +430,11 @@
           if (!Array.isArray(marks)) continue;
           for (const mark of marks) {
             const {from, to} = mark || {};
-            const entry=example && Number.isInteger(from) && Number.isInteger(to) && from>=0 && to>from && to<=example.length
-              ? asEntry({text:example.slice(from,to),example,source:`Cambridge IELTS ${edition} · Test ${test} · Listening Part ${partIndex % 4 + 1}`}) : null;
+            const selectedText = example && Number.isInteger(from) && Number.isInteger(to) && from>=0 && to>from && to<=example.length
+              ? example.slice(from,to) : '';
+            const cleanEx = selectedText ? cleanExtractedSentence(example, selectedText) : '';
+            const entry = selectedText
+              ? asEntry({text:selectedText,example:cleanEx,source:`Cambridge IELTS ${edition} · Test ${test} · Listening Part ${partIndex % 4 + 1}`}) : null;
             if(entry)items.push(entry);
             else skipped++;
           }
