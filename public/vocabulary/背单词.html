@@ -751,7 +751,7 @@
       seedDefs[sk]=x[1];
       if(x[2]) seedExamples[sk]=x[2];
     });
-    var needDataCleanup = (state.settings.dataCleanupVersion||0) < 2;
+    var needDataCleanup = (state.settings.dataCleanupVersion||0) < 3;
     Object.keys(state.words || {}).forEach(function(k){
       var w = state.words[k];
       if(typeof w.phonetic !== "string") w.phonetic = "";
@@ -791,8 +791,8 @@
       }
       if(!w.updatedAt) w.updatedAt = Date.now();
     });
-    if((state.settings.definitionStyleVersion||0)<4){ state.settings.definitionStyleVersion=4; changed=true; }
-    if(needDataCleanup){ state.settings.dataCleanupVersion=2; changed=true; }
+    if((state.settings.definitionStyleVersion||0)<5){ state.settings.definitionStyleVersion=5; changed=true; }
+    if(needDataCleanup){ state.settings.dataCleanupVersion=3; changed=true; }
     if((state.settings.ieltsZhenjingP1_20Version||0)<1){
       var now = Date.now();
       parseTxt(IELTS_ZHENJING_P1_20).forEach(function(item){
@@ -1292,19 +1292,22 @@
     return (text||"").replace(/^[-•·\s]+/,"").replace(/\s+/g," ").trim();
   }
   function isNoisyChineseSense(text){
-    return /(?:【名】|人名|地名|姓氏|\[网络\]|^\s*[（(][^）)]{1,14}[）)]\s*(?:人名|姓)|^\s*abbr\.)/i.test(String(text||"")) || formOnlyGloss(text);
+    return /(?:【名】|人名|地名|姓氏|\[网络\]|^\s*[（(][^）)]{1,14}[）)]\s*(?:人名|姓)|^\s*abbr\.|的过去式和过去分词|的过去式|的过去分词|的复数形式|的现在分词|的第三人称单数)/i.test(String(text||"")) || formOnlyGloss(text);
   }
   function conciseSense(text){
     text=cleanSenseText(text)
       .replace(/\[(?:网络|计|医|化|物|生|数|法|经|商|军|体|音|建|农|天|地|矿|电|机|航|铁|林|渔|牧|古|俚|口|书|贬|褒|英|美|澳|旧|稀|复|单)\]\s*/g,"")
+      .replace(/<[^>]{1,10}>\s*/g,"")
       .replace(/[（(][^）)]{1,28}[）)]/g,"")
       .replace(/\s+/g," ")
-      .replace(/[;；。,.，…]+$/g,"")
+      .replace(/[;；。,.，…:：]+$/g,"")
       .trim();
-    var colon=text.search(/[:：]/); if(colon>1&&colon<=12) text=text.slice(0,colon).trim();
     var clauses=text.split(/\s*[；;]\s*/).map(function(c){
-      return c.replace(/^[，,\s]+|[，,\s。]+$/g,"").trim();
-    }).filter(function(c){return c && !isNoisyChineseSense(c);});
+      c=c.replace(/^(?:指[^:：]{1,10}|尤指[^:：]{0,8}|特指[^:：]{0,8}|用于[^:：]{1,10}|比喻|转义|引申)\s*[:：]\s*/,"");
+      return c.replace(/^[，,\s]+|[，,\s。:：]+$/g,"").trim();
+    }).filter(function(c){
+      return c && !isNoisyChineseSense(c) && !/^(?:指人|指物|指某人|指某物|尤指|特指|用于|用来|关于|表示|属于)$/.test(c);
+    });
     if(clauses.length){
       var picked=[], totalLen=0;
       for(var i=0;i<clauses.length && picked.length<3;i++){
@@ -1324,7 +1327,7 @@
       if(cut<2) cut=text.lastIndexOf("，",32);
       if(cut>=2) text=text.slice(0,cut);
     }
-    return text.replace(/[;；。,.，…]+$/g,"").trim();
+    return text.replace(/[;；。,.，…:：]+$/g,"").trim();
   }
   function isBloatedDef(def){
     var raw=String(def||"").trim();
@@ -1340,17 +1343,19 @@
   function isAwkwardDef(def, key){
     var raw=String(def||"").trim();
     if(!raw || !hasChinese(raw)) return true;
-    if(/(?:[^…]…|\.\.\.)$/.test(raw)) return true;
+    if(/(?:[^…]…|\.\.\.|[:：])$/.test(raw)) return true;
+    if(/<[^>]{1,10}>/.test(raw)) return true;
     if(isNoisyChineseSense(raw)) return true;
     // Passage-specific narrow parenthetical notes
     if(/[（(]指[^）)]{4,}[）)]|[（(][^）)]{6,}的能力[）)]/.test(raw)) return true;
     // Single English word without POS prefix (usually bare machine translation)
     if(key && !isPhrase(key) && !/^[a-z]+\.\s*/i.test(raw)) return true;
-    // Machine-translated English dictionary sentence prose
+    // Truncated usage labels ("指人", "指物", etc.) or machine-translated English dictionary sentence prose
     var parts=raw.split(/\s*[｜|]\s*/).filter(Boolean);
     return parts.some(function(p){
       var body=p.replace(/^[a-z]+\.\s*/i,"").trim();
-      if(/^(?:一种|一个|指|用于|用来|能够|使成为|处于|具有.{2,}的|与.{2,}有关|表示.{2,}的|关于.{2,}的|在.{2,}中)/.test(body)) return true;
+      if(!body) return true;
+      if(/^(?:一种|一个|指(?:人|物|某|地方|机器|系统|生物|行为|状态|颜色|声音|时间|价格|数量)(?:$|[:：])|指$|尤指|特指|用于|用来|能够|使成为|处于|作为|涉及|属于|具有.{2,}的|与.{2,}有关|表示.{2,}的|关于.{2,}的|在.{2,}中)/.test(body)) return true;
       if(body.length>18 && !/[；;，,]/.test(body)) return true;
       return false;
     });
@@ -3062,7 +3067,9 @@
       var k=list[idx++];
       var w=state.words[k];
       if(!w || w.definitionSource==="manual" || !isAwkwardDef(w.def, k)){ step(); return; }
-      lookupChina(k).then(function(cn){
+      lookupChina(k).catch(function(){
+        return new Promise(function(res){ setTimeout(res, 800); }).then(function(){ return lookupChina(k); });
+      }).then(function(cn){
         var cur=state.words[k];
         if(!cur || cur.definitionSource==="manual") return;
         var nextDef=cn ? formatChinaSenses(cn.senses, cn.zh) : "";
