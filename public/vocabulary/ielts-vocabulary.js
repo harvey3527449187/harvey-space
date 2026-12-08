@@ -127,9 +127,14 @@
     sting cling fling sling wring ceiling sibling seedling sapling darling sterling shilling dwelling offspring
     morning evening nothing something anything everything building clothing drawing during finding following
     hearing leading living meaning meeting missing moving past reading recording remaining setting standing
-    training understanding writing towards afterwards backwards forwards upwards downwards always perhaps
+    training understanding writing flooding heating lightning cooling lighting funding housing parking shopping
+    marketing banking shipping manufacturing engineering computing accounting advertising packaging recycling
+    warming melting freezing drilling farming mining fishing logging interesting surrounding amazing boring
+    exciting fascinating frightening shocking surprising confusing challenging demanding promising outstanding
+    underlying ongoing upcoming existing towards afterwards backwards forwards upwards downwards always perhaps
     besides across whereas unless until clothes trousers scissors glasses premises outskirts headquarters
-    surroundings belongings savings earnings findings proceedings workings ratings
+    surroundings belongings savings earnings findings proceedings workings ratings tropics genetics physics
+    economics mathematics statistics politics ethics linguistics athletics electronics dynamics mechanics
   `.trim().split(/\s+/));
   const singleLDouble = new Set('compel propel expel repel dispel rebel excel control patrol enrol extol cancel travel label level model panel channel tunnel funnel marvel rival signal spiral total equal pedal metal medal fulfil instil distil annul'.split(' '));
   const silentEStem = /(?:at|iz|is|yz|ys|iv|av|ov|ev|uc|ac|nc|rc|rg|lv|rv|ns|rs|ps|bl|cl|dl|fl|gl|kl|pl|tl|zl|tur|sur|cur|dur|jur|gur|pir|quir|plet|cret|pos|clos|caus|paus|fus|cus|eas|chas|phras|eras|rod|vad|grad|clin|fin|min|bin|lin|vok|strok|smok|escap|shap|scop|slop|manag|damag|engag|courag|packag|salvag|leverag|averag|forag|ravag|judg|bridg|pledg|lodg|dredg|seiz|squeez|amaz|gaz|graz|blaz|compil|reconcil|profil|smil|exil|til|pil|fil)$/;
@@ -187,31 +192,57 @@
     return word;
   }
   const ambiguous = new Set('building clothing drawing during evening finding following hearing involved leading left living meaning meeting missing moving past related reading recording remaining setting standing training understanding writing'.split(' '));
+  const usToUkWord = {
+    vapor:'vapour', plow:'plough', mold:'mould', favorable:'favourable', hybridization:'hybridisation',
+    fertilize:'fertilise', jeopardize:'jeopardise', immobilize:'immobilise', tranquilizer:'tranquiliser',
+    analyze:'analyse', organize:'organise', realize:'realise', recognize:'recognise', summarize:'summarise',
+    emphasize:'emphasise', prioritize:'prioritise', specialize:'specialise', categorize:'categorise',
+    color:'colour', behavior:'behaviour', neighbor:'neighbour', harbor:'harbour',
+    labor:'labour', favor:'favour', flavor:'flavour', humor:'humour', honor:'honour',
+    center:'centre', meter:'metre', liter:'litre', theater:'theatre', fiber:'fibre',
+    defense:'defence', offense:'offence', license:'licence', catalog:'catalogue', gray:'grey',
+    aging:'ageing', traveling:'travelling', modeling:'modelling', canceled:'cancelled', labeled:'labelled',
+  };
+  const fixedArticlePhrases = /^(?:a lack of|a wide range of|a number of|a variety of|a lot of|a great deal of|a bit of|a matter of|a range of|a series of|the same as|the rest of|the majority of|the number of)$/;
+  function normalizeSpelling(word){
+    return Object.hasOwn(usToUkWord, word) ? usToUkWord[word] : word;
+  }
   function baseTerm(value) {
-    const parts=value.split(' ');
+    let cleaned = term(value);
+    if(!cleaned) return '';
+    let parts = cleaned.split(' ').filter(Boolean);
+    if(!parts.length) return '';
+    // Strip leading article on simple 2-word noun phrases like "the ecosystem" -> "ecosystem"
+    if(parts.length === 2 && /^(?:the|a|an)$/.test(parts[0]) && !fixedArticlePhrases.test(cleaned)){
+      parts.shift();
+    }
     const particles=/^(?:about|across|ahead|along|apart|around|away|back|behind|by|down|for|from|in|into|of|off|on|out|over|through|to|together|up|with)$/;
-    if(parts.length>2 && /^(?:has|have|had)$/.test(parts[0]) && (verbForms.has(parts[1]) || /(?:ed|en)$/.test(parts[1])))parts.shift();
+    if(parts.length>2 && /^(?:has|have|had)$/.test(parts[0]) && (verbForms.has(parts[1]) || /(?:ed|en)$/.test(parts[1]))) parts.shift();
+    if(parts.length>=3 && /^(?:is|are|was|were|am|been|being)$/.test(parts[0]) && /^(?:likely|able|unable|due|bound|prone|subject|used|supposed|willing|ready)$/.test(parts[1])){
+      parts[0] = 'be';
+    }
     const first=parts[0];
     if(!ambiguous.has(first) || (parts.length>1 && particles.test(parts[1]) && !/^(?:involved|related)$/.test(first))){
       const noun=singularNoun(first);
       parts[0]=parts.length===1 && noun!==first ? noun : lemmatizeWord(first);
     }
-    return (fixedPlurals.test(parts.join(' '))?parts:parts.map(singularNoun)).join(' ');
+    const normalized = (fixedPlurals.test(parts.join(' '))?parts:parts.map(singularNoun)).map(normalizeSpelling);
+    return normalized.join(' ');
   }
 
   const validTerm = /^[a-z]+(?:[-'][a-z]+)*(?: [a-z]+(?:[-'][a-z]+)*){0,11}$/;
   const testOneGlosses = {
     Reading: {
-      timber:'n. 木材',norm:'n. 常态；惯例',combustion:'n. 燃烧',boiler:'n. 锅炉',incorporate:'v. 纳入；将……并入',
-      lorry:'n. 卡车',invasive:'adj. 入侵性的（指外来物种）',foliage:'n. 植物的叶子；枝叶',
-      salvage:'n. 抢救性回收（受损或枯死树木的木材）',pest:'n. 害虫；有害生物',pathogen:'n. 病原体',
-      outbreak:'n. 暴发（指病虫害等）',retention:'n. 保留（指林地中留存的树木）',predator:'n. 捕食者；天敌',
-      resilience:'n. 恢复力（森林受到干扰后恢复的能力）',
+      timber:'n. 木材，木料；林木',norm:'n. 标准，规范；常态，惯例',combustion:'n. 燃烧；氧化',boiler:'n. 锅炉；热水器',
+      incorporate:'v. 包含，合并；将……并入；体现',lorry:'n. 卡车，货车',invasive:'adj. 入侵的，侵入的；扩散的',
+      foliage:'n. 叶子，枝叶',salvage:'v. 抢救，打捞；挽救｜n. 抢救；打捞物',pest:'n. 害虫；有害生物；讨厌的人',
+      pathogen:'n. 病原体，病菌',outbreak:'n. 爆发，突然发生',retention:'n. 保留，保持；记忆力',
+      predator:'n. 捕食者，食肉动物；天敌',resilience:'n. 恢复力，复原力；弹性',
     },
     'Listening Part 4': {
-      designated:'adj. 指定的；划定的',vet:'n. 兽医',ranger:'n. 公园巡护员',immobilise:'v. 使无法移动；使失去行动能力',
-      tranquiliser:'n. 镇静剂',flop:'v. 扑通一声倒下',suffocation:'n. 窒息',matriarch:'n. 雌性首领；象群中的母象首领',
-      poacher:'n. 偷猎者',
+      designated:'adj. 指定的，选定的；特指的',vet:'n. 兽医｜v. 审查，仔细检查',ranger:'n. 护林员；公园巡护员',
+      immobilise:'v. 使无法移动；使固定，使瘫痪',tranquiliser:'n. 镇静剂，安神药',flop:'v. 扑通倒下；彻底失败｜n. 失败',
+      suffocation:'n. 窒息；闷死',matriarch:'n. 女族长；雌性首领',poacher:'n. 偷猎者，非法捕猎者',
     },
   };
 

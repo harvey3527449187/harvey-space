@@ -156,7 +156,7 @@
   </dialog>
 
 <script src="../harvey-cloud.js?v=4"></script>
-<script src="ielts-vocabulary.js?v=6"></script>
+<script src="ielts-vocabulary.js?v=7"></script>
 <script>
 (function(){
   "use strict";
@@ -708,6 +708,7 @@
   var recallDeck = [];
   var retryQueue = [];
   var phoneticRepairKeys = [];
+  var defUpgradeKeys = [];
 
   function defaultWord(def,example){
     return {def: def||"", repetition:0, interval:0, easiness:2.5, due: todayStr(),
@@ -728,7 +729,7 @@
       seedDefs[sk]=x[1];
       if(x[2]) seedExamples[sk]=x[2];
     });
-    var needDataCleanup = (state.settings.dataCleanupVersion||0) < 1;
+    var needDataCleanup = (state.settings.dataCleanupVersion||0) < 2;
     Object.keys(state.words || {}).forEach(function(k){
       var w = state.words[k];
       if(typeof w.phonetic !== "string") w.phonetic = "";
@@ -743,12 +744,15 @@
       if(typeof w.example !== "string"){ w.example = ""; changed = true; }
       if(needDataCleanup){
         if(w.definitionSource !== "manual"){
-          if(seedDefs[k] && (!w.def || !hasChinese(w.def) || isBloatedDef(w.def))){
+          if(seedDefs[k] && (!w.def || !hasChinese(w.def) || isBloatedDef(w.def) || isAwkwardDef(w.def, k))){
             w.def = seedDefs[k];
             changed = true;
-          } else if(w.def && isBloatedDef(w.def)){
-            var compacted = compactStoredDef(w.def);
-            if(compacted && compacted !== w.def){ w.def = compacted; changed = true; }
+          } else if(!seedDefs[k] && w.def && (isAwkwardDef(w.def, k) || isBloatedDef(w.def))){
+            if(isBloatedDef(w.def)){
+              var compacted = compactStoredDef(w.def);
+              if(compacted && compacted !== w.def){ w.def = compacted; changed = true; }
+            }
+            if(isAwkwardDef(w.def, k)) defUpgradeKeys.push(k);
           }
         }
         if(w.exampleSource !== "manual"){
@@ -765,8 +769,8 @@
       }
       if(!w.updatedAt) w.updatedAt = Date.now();
     });
-    if((state.settings.definitionStyleVersion||0)<3){ state.settings.definitionStyleVersion=3; changed=true; }
-    if(needDataCleanup){ state.settings.dataCleanupVersion=1; changed=true; }
+    if((state.settings.definitionStyleVersion||0)<4){ state.settings.definitionStyleVersion=4; changed=true; }
+    if(needDataCleanup){ state.settings.dataCleanupVersion=2; changed=true; }
     if((state.settings.ieltsZhenjingP1_20Version||0)<1){
       var now = Date.now();
       parseTxt(IELTS_ZHENJING_P1_20).forEach(function(item){
@@ -859,19 +863,45 @@
       state.words[key].word = items[i][0];
     }
   }
+  var SEED_KEY_SET = null;
+  function seedKeySet(){
+    if(!SEED_KEY_SET){
+      SEED_KEY_SET = new Set();
+      parseTxt(SEED).forEach(function(x){ SEED_KEY_SET.add(x[0].toLowerCase()); });
+    }
+    return SEED_KEY_SET;
+  }
+  function canonicalKey(rawWord){
+    var cleaned = String(rawWord||"").replace(/\u200b/g,"").replace(/[‘’]/g,"'")
+      .replace(/[‐‑–—]/g,"-").replace(/\s+/g," ").replace(/[.。,\s]+$/,"").trim().toLowerCase();
+    if(!cleaned) return "";
+    // Preserve exact built-in seed / phonetics keys (e.g. "surrounding" vs "surroundings", "el niño")
+    if(seedKeySet().has(cleaned) || Object.hasOwn(PHONETICS, cleaned)) return cleaned;
+    // Check hyphen / space equivalence against built-in keys
+    var hyphenated = cleaned.replace(/\s+/g,"-"), spaced = cleaned.replace(/-/g," ");
+    if(Object.hasOwn(PHONETICS, hyphenated)) return hyphenated;
+    if(Object.hasOwn(PHONETICS, spaced)) return spaced;
+    var lemmatize = window.IeltsVocabulary && window.IeltsVocabulary.baseTerm;
+    var base = typeof lemmatize === "function" ? lemmatize(cleaned) : cleaned;
+    if(base && (seedKeySet().has(base) || Object.hasOwn(PHONETICS, base))) return base;
+    return base || cleaned;
+  }
   function importText(text){
     var items = parseTxt(text), added = 0, updated = 0, duplicates = 0, keys = [], queued = {};
     for(var i=0;i<items.length;i++){
-      var key = items[i][0].toLowerCase(), def = items[i][1], example=items[i][2]||"";
+      var rawWord = items[i][0], key = canonicalKey(rawWord) || rawWord.toLowerCase();
+      var def = items[i][1], example=items[i][2]||"";
+      var validEx = example && isValidExample(example, key, rawWord) ? example : "";
       if(state.words[key]){
         duplicates++;
         if(!state.words[key].def && def){ state.words[key].def = def; state.words[key].updatedAt=Date.now(); updated++; }
-        if(!state.words[key].example && example){ state.words[key].example=example; state.words[key].exampleSource="saved"; state.words[key].updatedAt=Date.now(); updated++; }
+        if(!state.words[key].example && validEx){ state.words[key].example=validEx; state.words[key].exampleSource="saved"; state.words[key].updatedAt=Date.now(); updated++; }
         if(needsEnrichment(key) && !queued[key]){ keys.push(key); queued[key]=1; }
         continue;
       }
-      state.words[key] = defaultWord(def,example);
-      state.words[key].word = items[i][0];
+      state.words[key] = defaultWord(def, validEx);
+      state.words[key].word = (key === rawWord.toLowerCase()) ? rawWord : key;
+      state.words[key].phonetic = PHONETICS[key] || "";
       if(!queued[key]){ keys.push(key); queued[key]=1; }
       added++;
     }
@@ -905,35 +935,63 @@
     if(!target.ieltsForm && source.ieltsForm) target.ieltsForm = source.ieltsForm;
   }
   function normalizeExistingWordForms(){
-    var lemmatize = window.IeltsVocabulary && window.IeltsVocabulary.baseTerm;
-    if(typeof lemmatize !== "function") return false;
+    if(!state || !state.words) return false;
     var changed = false;
-    var keys = Object.keys(state.words || {});
+    var keys = Object.keys(state.words);
+    function remapPlanKey(oldKey, newKey){
+      if(!state.studyPlan) return;
+      ["keys","earlyKeys","earlyDone"].forEach(function(listName){
+        if(!Array.isArray(state.studyPlan[listName])) return;
+        state.studyPlan[listName] = Array.from(new Set(state.studyPlan[listName].map(function(k){ return k===oldKey ? newKey : k; })));
+      });
+    }
+    // Pass 1: Canonicalize all non-seed, non-manual inflected / spelling / whitespace / phrase variants
     keys.forEach(function(key){
       var w = state.words[key];
-      if(!w || !w.readingSource || w.definitionSource === "manual" || isPhrase(key)) return;
-      var base = lemmatize(key);
+      if(!w) return;
+      if(seedKeySet().has(key)) return;
+      var base = canonicalKey(key);
       if(!base || base === key) return;
+      // Preserve manual custom entries ONLY if their canonical base doesn't already exist
+      if(w.definitionSource === "manual" && !Object.hasOwn(state.words, base)) return;
       if(Object.hasOwn(state.words, base)){
         mergeWordProgress(state.words[base], w);
         if(!state.words[base].ieltsForm) state.words[base].ieltsForm = w.ieltsForm || key;
+        if(PHONETICS[base] && !state.words[base].phonetic) state.words[base].phonetic = PHONETICS[base];
         state.words[base].updatedAt = Date.now();
         delete state.words[key];
       } else {
         w.word = base;
         if(!w.ieltsForm) w.ieltsForm = key;
-        if(w.definitionSource !== "manual" && !hasChinese(w.def)) w.def = "";
+        if(PHONETICS[base] && !w.phonetic) w.phonetic = PHONETICS[base];
+        if(w.definitionSource !== "manual" && (!hasChinese(w.def) || isAwkwardDef(w.def, base))) defUpgradeKeys.push(base);
         w.updatedAt = Date.now();
         state.words[base] = w;
         delete state.words[key];
       }
-      if(state.studyPlan){
-        ["keys","earlyKeys","earlyDone"].forEach(function(listName){
-          if(!Array.isArray(state.studyPlan[listName])) return;
-          state.studyPlan[listName] = Array.from(new Set(state.studyPlan[listName].map(function(k){ return k===key ? base : k; })));
-        });
-      }
+      remapPlanKey(key, base);
       changed = true;
+    });
+    // Pass 2: Merge hyphen vs space duplicates (e.g. "eco friendly" vs "eco-friendly")
+    var remaining = Object.keys(state.words);
+    var byFlat = Object.create(null);
+    remaining.forEach(function(key){
+      if(!state.words[key]) return;
+      var flat = key.replace(/[-'\s]+/g," ").trim();
+      if(!flat) return;
+      if(byFlat[flat] && byFlat[flat] !== key && state.words[byFlat[flat]]){
+        var keep = byFlat[flat], drop = key;
+        if(seedKeySet().has(drop) || Object.hasOwn(PHONETICS, drop)){
+          keep = key; drop = byFlat[flat]; byFlat[flat] = keep;
+        }
+        mergeWordProgress(state.words[keep], state.words[drop]);
+        state.words[keep].updatedAt = Date.now();
+        delete state.words[drop];
+        remapPlanKey(drop, keep);
+        changed = true;
+      } else {
+        byFlat[flat] = key;
+      }
     });
     return changed;
   }
@@ -941,8 +999,17 @@
   function addIeltsEntries(items){
     var added = [], changed = false, remapped = false;
     items.forEach(function(item){
-      var word = Object.hasOwn(state.words,item.word) ? state.words[item.word] : null;
-      if(item.form && item.form!==item.word && Object.hasOwn(state.words,item.form)){
+      var canon = canonicalKey(item.word) || item.word;
+      var word = Object.hasOwn(state.words,canon) ? state.words[canon] : null;
+      if(item.word !== canon && Object.hasOwn(state.words,item.word)){
+        var rawEntry = state.words[item.word];
+        if(rawEntry.definitionSource!=="manual"){
+          if(word){ mergeWordProgress(word, rawEntry); delete state.words[item.word]; }
+          else { word = state.words[canon] = rawEntry; word.word = canon; delete state.words[item.word]; }
+          word.updatedAt = Date.now(); changed = true; remapped = true;
+        }
+      }
+      if(item.form && item.form!==canon && Object.hasOwn(state.words,item.form)){
         var previous = state.words[item.form];
         if(previous.definitionSource!=="manual" && (previous.readingSource===item.source || previous.readingSource)){
           if(word){
@@ -953,8 +1020,8 @@
             changed = true;
             remapped = true;
           } else {
-            word = state.words[item.word] = previous;
-            word.word = item.word;
+            word = state.words[canon] = previous;
+            word.word = canon;
             if(!word.ieltsForm) word.ieltsForm = item.form;
             delete state.words[item.form];
             word.updatedAt = Date.now();
@@ -963,16 +1030,16 @@
           }
         }
       }
-      var validEx = item.example && isValidExample(item.example, item.word, item.form) ? item.example : "";
+      var validEx = item.example && isValidExample(item.example, canon, item.form) ? item.example : "";
       if(!word){
-        word = state.words[item.word] = defaultWord(item.def, validEx);
-        word.phonetic = PHONETICS[item.word] || "";
+        word = state.words[canon] = defaultWord(item.def, validEx);
+        word.phonetic = PHONETICS[canon] || "";
         word.updatedAt = 2;
-        word.word = item.word;
+        word.word = canon;
         word.readingSource = item.source;
         if(item.form) word.ieltsForm=item.form;
         if(item.definitionSource) word.definitionSource=item.definitionSource;
-        added.push(item.word);
+        added.push(canon);
         changed = true;
         return;
       }
@@ -1098,43 +1165,67 @@
     return (text||"").replace(/^[-•·\s]+/,"").replace(/\s+/g," ").trim();
   }
   function isNoisyChineseSense(text){
-    return /(?:人名|地名|姓氏|\[网络\]|^\s*[（(][^）)]{1,14}[）)]\s*(?:人名|姓)|^\s*abbr\.)/i.test(String(text||"")) || formOnlyGloss(text);
+    return /(?:【名】|人名|地名|姓氏|\[网络\]|^\s*[（(][^）)]{1,14}[）)]\s*(?:人名|姓)|^\s*abbr\.)/i.test(String(text||"")) || formOnlyGloss(text);
   }
   function conciseSense(text){
     text=cleanSenseText(text)
       .replace(/\[(?:网络|计|医|化|物|生|数|法|经|商|军|体|音|建|农|天|地|矿|电|机|航|铁|林|渔|牧|古|俚|口|书|贬|褒|英|美|澳|旧|稀|复|单)\]\s*/g,"")
-      .replace(/^[（(][^）)]{1,8}[）)]\s*/,"")
-      .replace(/[;；。,.，]+$/g,"");
-    var colon=text.search(/[:：]/); if(colon>1&&colon<=12) text=text.slice(0,colon);
-    var clauses=text.split(/\s*[；;]\s*/).map(function(c){return c.trim();}).filter(function(c){return c && !isNoisyChineseSense(c);});
+      .replace(/[（(][^）)]{1,28}[）)]/g,"")
+      .replace(/\s+/g," ")
+      .replace(/[;；。,.，…]+$/g,"")
+      .trim();
+    var colon=text.search(/[:：]/); if(colon>1&&colon<=12) text=text.slice(0,colon).trim();
+    var clauses=text.split(/\s*[；;]\s*/).map(function(c){
+      return c.replace(/^[，,\s]+|[，,\s。]+$/g,"").trim();
+    }).filter(function(c){return c && !isNoisyChineseSense(c);});
     if(clauses.length){
       var picked=[], totalLen=0;
-      for(var i=0;i<clauses.length && picked.length<2;i++){
+      for(var i=0;i<clauses.length && picked.length<3;i++){
         var part=clauses[i];
-        if(part.length>14){
+        if(part.length>16){
           var subs=part.split(/\s*[，,]\s*/).filter(Boolean);
-          part=subs[0] + (subs[1] && (subs[0].length+subs[1].length+1)<=14 ? "，"+subs[1] : "");
+          part=subs[0] + (subs[1] && (subs[0].length+subs[1].length+1)<=16 ? "，"+subs[1] : "");
         }
-        if(picked.length>0 && totalLen+part.length+1>22) break;
+        if(picked.length>0 && totalLen+part.length+1>30) break;
         picked.push(part);
         totalLen+=part.length+1;
       }
       text=picked.join("；");
     }
-    if(text.length>24){
-      var cut=text.search(/[，；。]/); if(cut>=2&&cut<=22) text=text.slice(0,cut);
+    if(text.length>32){
+      var cut=text.lastIndexOf("；",32);
+      if(cut<2) cut=text.lastIndexOf("，",32);
+      if(cut>=2) text=text.slice(0,cut);
     }
-    return text.length>24?text.slice(0,23)+"…":text;
+    return text.replace(/[;；。,.，…]+$/g,"").trim();
   }
   function isBloatedDef(def){
     var raw=String(def||"").trim();
     if(!raw) return false;
     var parts=raw.split(/\s*[｜|]\s*/).filter(Boolean);
-    if(parts.length>2) return true;
-    if(raw.length>38) return true;
+    if(parts.length>3) return true;
+    if(raw.length>72) return true;
     if(isNoisyChineseSense(raw)) return true;
     return parts.some(function(p){
-      return p.length>26 || p.split(/[；;，,]/).length>4;
+      return p.length>36 || p.split(/[；;]/).length>4;
+    });
+  }
+  function isAwkwardDef(def, key){
+    var raw=String(def||"").trim();
+    if(!raw || !hasChinese(raw)) return true;
+    if(/(?:[^…]…|\.\.\.)$/.test(raw)) return true;
+    if(isNoisyChineseSense(raw)) return true;
+    // Passage-specific narrow parenthetical notes
+    if(/[（(]指[^）)]{4,}[）)]|[（(][^）)]{6,}的能力[）)]/.test(raw)) return true;
+    // Single English word without POS prefix (usually bare machine translation)
+    if(key && !isPhrase(key) && !/^[a-z]+\.\s*/i.test(raw)) return true;
+    // Machine-translated English dictionary sentence prose
+    var parts=raw.split(/\s*[｜|]\s*/).filter(Boolean);
+    return parts.some(function(p){
+      var body=p.replace(/^[a-z]+\.\s*/i,"").trim();
+      if(/^(?:一种|一个|指|用于|用来|能够|使成为|处于|具有.{2,}的|与.{2,}有关|表示.{2,}的|关于.{2,}的|在.{2,}中)/.test(body)) return true;
+      if(body.length>18 && !/[；;，,]/.test(body)) return true;
+      return false;
     });
   }
   function senseFromText(text, fallbackPos){
@@ -1155,7 +1246,7 @@
       seenPos[key]=1;
       out.push((pos?pos+" ":"")+body);
     });
-    return out.slice(0,2).join("｜");
+    return out.slice(0,3).join("｜");
   }
   var DICTIONARY_CACHE = "harvey_vocab_dictionary_v1";
   var dictionaryCache = Object.create(null), pendingDictionary = new Map();
@@ -1377,11 +1468,23 @@
     return out.slice(0,limit);
   }
   function formatChinaSenses(senses,fallbackZh){
-    var chosen=selectChinaSenses(senses,2);
+    var chosen=selectChinaSenses(senses,3);
     if(chosen.length){
-      return chosen.map(function(s){ return (s.pos?s.pos+" ":"")+conciseSense(s.text); }).join("｜");
+      return chosen.map(function(s){ return (s.pos?s.pos+" ":"")+conciseSense(s.text); }).filter(Boolean).join("｜");
     }
     return fallbackZh && hasChinese(fallbackZh) && !isNoisyChineseSense(fallbackZh) ? conciseSense(fallbackZh) : "";
+  }
+  function extractYoudaoEcSenses(detail){
+    var ecWord = detail && detail.dictResult && detail.dictResult.ec && detail.dictResult.ec.word;
+    if(!ecWord || !Array.isArray(ecWord.trs)) return [];
+    var out = [];
+    ecWord.trs.forEach(function(tr){
+      if(!tr || typeof tr.tran !== "string") return;
+      if(isNoisyChineseSense(tr.tran)) return;
+      var s = senseFromText((tr.pos ? tr.pos + " " : "") + tr.tran, tr.pos || "");
+      if(s && s.text && hasChinese(s.text) && !isNoisyChineseSense(s.text)) out.push(s);
+    });
+    return out;
   }
   var pendingChinaLookup=new Map();
   function lookupChina(key){
@@ -1392,12 +1495,14 @@
     var req=fetchJSON(url,6500).then(function(data){
       var root=data&&data.data, zh=plainDictionaryText(root&&root.result);
       var detail=root&&(root.detail||root);
-      var senses=selectChinaSenses(collectChinaSenses(detail,0,[]),4);
+      var ecSenses=extractYoudaoEcSenses(detail);
+      var senses=selectChinaSenses(ecSenses.length ? ecSenses : collectChinaSenses(detail,0,[]), 4);
       if(!senses.length && (!zh || !hasChinese(zh) || zh.toLowerCase()===clean.toLowerCase())){
         throw new Error("no chinese result");
       }
-      var ph=deepFind(detail,["ukphone","usphone","phonetic","phone","pronunciation"],0);
-      return {zh:hasChinese(zh)?zh:"",senses:senses,phonetic:cleanPhonetic(ph),source:"youdao-mirror"};
+      var ecWord=detail&&detail.dictResult&&detail.dictResult.ec&&detail.dictResult.ec.word;
+      var ph=(ecWord && (ecWord.ukphone || ecWord.usphone)) || deepFind(detail,["ukphone","usphone","phonetic","phone","pronunciation"],0);
+      return {zh:hasChinese(zh)?zh:"",senses:senses,phonetic:cleanPhonetic(ph),source:"youdao-ec"};
     }).finally(function(){ pendingChinaLookup.delete(clean); });
     pendingChinaLookup.set(clean,req);
     return req;
@@ -1463,8 +1568,11 @@
     var lookup=word?.readingSource ? key.replace(/ise$/,"ize").replace(/iser$/,"izer") : key;
     var needDef=!word?.def || needsChineseDef(word) || (word?.readingSource && needsIeltsGloss(word));
     var needPhon=!phon(key) && !isPhrase(key);
-    var chinaTask=(needDef || needPhon) ? lookupChina(word?.ieltsForm||lookup).catch(function(){
-      return lookup!==key ? lookupChina(key).catch(function(){return null;}) : null;
+    var chinaTask=(needDef || needPhon) ? lookupChina(key).catch(function(){
+      return lookup!==key ? lookupChina(lookup).catch(function(){return null;}) : null;
+    }).then(function(res){
+      if(res) return res;
+      return word?.ieltsForm && word.ieltsForm!==key ? lookupChina(word.ieltsForm).catch(function(){return null;}) : null;
     }) : Promise.resolve(null);
     return Promise.all([chinaTask, getDictionary(lookup,refresh).catch(function(){return null;})]).then(function(results){
       var cn=results[0], entry=results[1];
@@ -1506,12 +1614,13 @@
     if(w.definitionSource==="manual" && w.def) return Promise.resolve(w.def);
     if(pendingChineseFix.has(key)) return pendingChineseFix.get(key);
     var task=(function(){
-      var lookup=w.ieltsForm||key;
-      return lookupChina(lookup).then(function(cn){
+      return lookupChina(key).catch(function(){
+        return w.ieltsForm && w.ieltsForm!==key ? lookupChina(w.ieltsForm) : Promise.reject(new Error("no china"));
+      }).then(function(cn){
         var def=formatChinaSenses(cn.senses,cn.zh);
         return {def:def,phonetic:cn.phonetic||""};
       }).catch(function(){
-        var src=w.def?w.def.split(/[｜|]/)[0]:lookup;
+        var src=w.def?w.def.split(/[｜|]/)[0]:key;
         var pos=primaryPos(src);
         var clean=src.replace(/^[a-z]+\.\s*/i,"");
         return translateToChinese(clean).then(function(zh){
@@ -1768,12 +1877,13 @@
     var display=$("quickWord").value.trim().replace(/[.。,\s]+$/g,""), def=$("quickDef").value.trim(), example=$("quickExample").value.trim();
     if(!display){ $("quickWord").focus(); return; }
     if(!/^[a-zA-Z\u00C0-\u024F][a-zA-Z\u00C0-\u024F\-' ]*$/.test(display)){ $("quickToast").textContent="Enter an English word or phrase."; return; }
-    var key=display.toLowerCase(), existed=!!state.words[key];
-    if(!existed){ state.words[key]=defaultWord(def,example); state.words[key].word=display; quickAdded++; }
+    var key=canonicalKey(display)||display.toLowerCase(), existed=!!state.words[key];
+    var validEx=example && isValidExample(example, key, display) ? example : example;
+    if(!existed){ state.words[key]=defaultWord(def,validEx); state.words[key].word=(key===display.toLowerCase()?display:key); state.words[key].phonetic=PHONETICS[key]||""; if(def) state.words[key].definitionSource="manual"; quickAdded++; }
     else {
-      if(def) state.words[key].def=def;
-      if(example){state.words[key].example=example; state.words[key].exampleSource="saved";}
-      if(def||example) state.words[key].updatedAt=Date.now();
+      if(def){ state.words[key].def=def; state.words[key].definitionSource="manual"; }
+      if(validEx){state.words[key].example=validEx; state.words[key].exampleSource="manual";}
+      if(def||validEx) state.words[key].updatedAt=Date.now();
     }
     save(); quickDirty=true;
     $("quickCount").textContent="Added this session: "+quickAdded;
@@ -2733,6 +2843,43 @@
     });
     $("autoEnrich").checked=state.settings.autoEnrich!==false;
   }
+  var bgDefUpgradeRunning=false;
+  function upgradeAwkwardDefsBg(keys){
+    if(bgDefUpgradeRunning || navigator.onLine===false) return;
+    var list=Array.from(new Set(keys||[])).filter(function(k){
+      var w=state.words[k];
+      return w && w.definitionSource!=="manual" && !seedKeySet().has(k) && isAwkwardDef(w.def, k);
+    });
+    if(!list.length) return;
+    bgDefUpgradeRunning=true;
+    var idx=0;
+    function step(){
+      if(idx>=list.length){ bgDefUpgradeRunning=false; return; }
+      var k=list[idx++];
+      var w=state.words[k];
+      if(!w || w.definitionSource==="manual" || !isAwkwardDef(w.def, k)){ step(); return; }
+      lookupChina(k).then(function(cn){
+        var cur=state.words[k];
+        if(!cur || cur.definitionSource==="manual") return;
+        var nextDef=cn ? formatChinaSenses(cn.senses, cn.zh) : "";
+        if(nextDef && hasChinese(nextDef) && (!isAwkwardDef(nextDef, k) || (!primaryPos(cur.def) && primaryPos(nextDef)))){
+          cur.def=nextDef;
+          if(cn.phonetic && !phon(k)) cur.phonetic=cn.phonetic;
+          cur.updatedAt=Date.now();
+          save();
+          recallDeck.forEach(function(card,i){
+            if(card.key===k && !card.answered){
+              card.choices=null;
+              if(i===qIndex && mode==="recall" && $("study").classList.contains("active")) renderStudy();
+            }
+          });
+        }
+      }).catch(function(){}).finally(function(){
+        setTimeout(step, 400);
+      });
+    }
+    step();
+  }
   function afterLoad(){
     var repaired=migrateState();
     if(normalizeExistingWordForms()) repaired=true;
@@ -2763,6 +2910,12 @@
     if(state.settings.autoEnrich){
       var englishOnlyKeys=Object.keys(state.words).filter(function(k){ return needsChineseDef(state.words[k]); });
       if(englishOnlyKeys.length) setTimeout(function(){ translateWordsToChineseBg(englishOnlyKeys); }, 1200);
+      var awkwardList=Array.from(new Set(defUpgradeKeys.concat(Object.keys(state.words).filter(function(k){
+        var w=state.words[k];
+        return w && w.definitionSource!=="manual" && !seedKeySet().has(k) && isAwkwardDef(w.def, k);
+      }))));
+      defUpgradeKeys=[];
+      if(awkwardList.length) setTimeout(function(){ upgradeAwkwardDefsBg(awkwardList); }, 2000);
     }
     if(validSyncConfig(syncCfg) && !window.HarveyCloud?.enabled()) cloudSyncNow(true).catch(function(){});
     // 若已授权目录，自动读取单词.txt（静默同步新词）
