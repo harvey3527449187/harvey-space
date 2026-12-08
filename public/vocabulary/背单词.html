@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="vocabulary.css?v=4">
+<link rel="stylesheet" href="vocabulary.css?v=5">
 <link rel="stylesheet" href="../module-nav.css?v=20261130-3">
   <script src="../module-sync.js?v=20261130-3"></script>
 <title>Vocabulary · Harvey Space</title>
@@ -42,7 +42,8 @@
         </div>
         <div class="vocab-scope">
           <label><input type="checkbox" id="includePhrases" checked> Include phrases</label>
-          <button type="button" class="btn gray" id="importIelts" disabled>Import IELTS highlights</button>
+          <button type="button" class="btn gray" id="importIelts" disabled>同步雅思高亮</button>
+          <button type="button" class="btn gray" id="openMarkedBtn">待整理高亮 <span class="marked-badge" id="markedCount">0</span></button>
           <span id="ieltsImportStatus" role="status"></span>
         </div>
         <div id="studyView"></div>
@@ -154,6 +155,25 @@
     </div>
     <div id="libraryDictionary"></div>
   </dialog>
+
+  <div class="modal" id="markedModal" role="dialog" aria-modal="true" aria-labelledby="markedTitle">
+    <div class="modal-card marked-modal-card">
+      <div class="modal-head">
+        <div>
+          <h2 id="markedTitle">待整理高亮词</h2>
+          <p>雅思阅读/听力高亮的词会先标记在这里，不会直接混入背单词词库。你可以一键复制给 AI 整理释义和例句后再导入。</p>
+        </div>
+        <button class="close-btn" id="markedClose" aria-label="Close">×</button>
+      </div>
+      <div class="marked-actions">
+        <button type="button" class="quick-save" id="copyMarkedForAiBtn">复制给 AI 整理</button>
+        <button type="button" class="btn gray" id="syncMarkedNowBtn">重新扫描高亮</button>
+        <button type="button" class="btn gray" id="clearMarkedBtn">清空已标记</button>
+      </div>
+      <div class="quick-toast" id="markedToast" role="status"></div>
+      <div class="marked-list" id="markedList"></div>
+    </div>
+  </div>
 
 <script src="../harvey-cloud.js?v=4"></script>
 <script src="ielts-vocabulary.js?v=7"></script>
@@ -716,13 +736,15 @@
             exampleSource:example?"saved":"", updatedAt:Date.now()};
   }
   function freshState(){
-    return { words:{}, settings:{ autoEnrich:true }, learned:0, activity:{} };
+    return { words:{}, settings:{ autoEnrich:true }, learned:0, activity:{}, markedHighlights:{}, dismissedHighlights:{} };
   }
   function migrateState(){
     var changed = false;
     state.settings = state.settings || {};
     if(typeof state.settings.autoEnrich !== "boolean") state.settings.autoEnrich = true;
     state.activity = state.activity || {};
+    if(!state.markedHighlights || typeof state.markedHighlights !== "object"){ state.markedHighlights = {}; changed = true; }
+    if(!state.dismissedHighlights || typeof state.dismissedHighlights !== "object"){ state.dismissedHighlights = {}; changed = true; }
     var seedDefs={}, seedExamples={};
     parseTxt(SEED).forEach(function(x){
       var sk=x[0].toLowerCase();
@@ -902,10 +924,11 @@
       state.words[key] = defaultWord(def, validEx);
       state.words[key].word = (key === rawWord.toLowerCase()) ? rawWord : key;
       state.words[key].phonetic = PHONETICS[key] || "";
+      if(state.markedHighlights && state.markedHighlights[key]) delete state.markedHighlights[key];
       if(!queued[key]){ keys.push(key); queued[key]=1; }
       added++;
     }
-    if(added || updated) save();
+    if(added || updated){ updateMarkedBadge(); save(); }
     var nonempty=text.split(/\r?\n/).filter(function(x){return x.trim();}).length;
     return {added:added, updated:updated, duplicates:duplicates, skipped:Math.max(0,nonempty-items.length), keys:keys};
   }
@@ -1068,6 +1091,119 @@
     addIeltsEntries(window.IeltsVocabulary.phrases);
   }
 
+  function updateMarkedBadge(){
+    var el = $("markedCount");
+    if(!el || !state) return;
+    var count = Object.keys(state.markedHighlights || {}).filter(function(k){ return !state.words[k]; }).length;
+    el.textContent = String(count);
+    el.classList.toggle("has-items", count > 0);
+  }
+  function stageIeltsHighlights(items){
+    state.markedHighlights = state.markedHighlights || {};
+    state.dismissedHighlights = state.dismissedHighlights || {};
+    var newlyMarked = 0, alreadyInLib = 0, changed = false;
+    // Prune any marked items that are now already in state.words
+    Object.keys(state.markedHighlights).forEach(function(k){
+      if(state.words[k]){ delete state.markedHighlights[k]; changed = true; }
+    });
+    items.forEach(function(item){
+      var canon = canonicalKey(item.word) || item.word;
+      if(!canon) return;
+      if(state.words[canon]){ alreadyInLib++; return; }
+      if(state.dismissedHighlights[canon]) return;
+      var validEx = item.example && isValidExample(item.example, canon, item.form) ? item.example : (item.example || "");
+      var existing = state.markedHighlights[canon];
+      if(!existing){
+        state.markedHighlights[canon] = {
+          word: canon,
+          form: item.form && item.form !== canon ? item.form : "",
+          example: validEx,
+          source: item.source || "",
+          markedAt: Date.now()
+        };
+        newlyMarked++;
+        changed = true;
+      } else if(validEx && (!existing.example || validEx.length > existing.example.length + 8)){
+        existing.example = validEx;
+        changed = true;
+      }
+    });
+    if(changed) save();
+    updateMarkedBadge();
+    return {newlyMarked: newlyMarked, alreadyInLib: alreadyInLib, totalMarked: Object.keys(state.markedHighlights).length};
+  }
+  function buildMarkedAiPrompt(){
+    var entries = Object.values(state.markedHighlights || {}).filter(function(x){ return x && !state.words[x.word]; });
+    if(!entries.length) return "";
+    var header = "请帮我把下面从雅思高亮标记的生词/短语整理成适合背单词的词表，按「单词\\t词性. 全面简明的中文释义\\t完整英文例句 中文翻译」格式输出（每行一条，用 Tab 分隔，保留原型/标准短语，不要重复词形）：\n\n";
+    var body = entries.map(function(x, i){
+      var line = (i+1) + ". " + x.word + (x.form ? " (原文形式: " + x.form + ")" : "");
+      if(x.source) line += " [" + x.source + "]";
+      if(x.example) line += "\n   原文语境: " + x.example;
+      return line;
+    }).join("\n");
+    return header + body;
+  }
+  function renderMarkedModal(){
+    var listEl = $("markedList");
+    if(!listEl || !state) return;
+    var entries = Object.values(state.markedHighlights || {})
+      .filter(function(x){ return x && !state.words[x.word]; })
+      .sort(function(a,b){ return (b.markedAt||0) - (a.markedAt||0); });
+    updateMarkedBadge();
+    if(!entries.length){
+      listEl.innerHTML = '<p class="note" style="text-align:center;padding:1.2rem 0">当前没有待整理的高亮词。在雅思阅读或听力中划词高亮后，点「同步雅思高亮」即可标记到这里。</p>';
+      return;
+    }
+    listEl.innerHTML = entries.map(function(item){
+      var meta = [item.form ? "原文: " + item.form : "", item.source].filter(Boolean).join(" · ");
+      return '<div class="marked-item" data-marked-key="'+esc(item.word)+'">'+
+        '<div class="marked-item-main">'+
+          '<div class="marked-word">'+esc(item.word)+'</div>'+
+          (meta ? '<div class="marked-meta">'+esc(meta)+'</div>' : '')+
+          (item.example ? '<div class="marked-ex">'+esc(item.example)+'</div>' : '')+
+        '</div>'+
+        '<div class="marked-item-actions">'+
+          '<button type="button" class="btn" data-promote-marked="'+esc(item.word)+'">直接加入</button>'+
+          '<button type="button" class="btn gray" data-dismiss-marked="'+esc(item.word)+'">移除</button>'+
+        '</div>'+
+      '</div>';
+    }).join("");
+    listEl.querySelectorAll("[data-promote-marked]").forEach(function(btn){
+      btn.onclick = function(){
+        var k = this.getAttribute("data-promote-marked");
+        var item = state.markedHighlights && state.markedHighlights[k];
+        if(!item) return;
+        addIeltsEntries([{word:item.word, form:item.form, example:item.example, source:item.source, def:""}]);
+        delete state.markedHighlights[k];
+        save();
+        renderMarkedModal();
+        startStudy();
+        renderLibrary($("search").value);
+        if(state.settings.autoEnrich) enrichWords([k]);
+        $("markedToast").textContent = "已将 “" + k + "” 加入背单词词库。";
+      };
+    });
+    listEl.querySelectorAll("[data-dismiss-marked]").forEach(function(btn){
+      btn.onclick = function(){
+        var k = this.getAttribute("data-dismiss-marked");
+        if(state.markedHighlights) delete state.markedHighlights[k];
+        state.dismissedHighlights = state.dismissedHighlights || {};
+        state.dismissedHighlights[k] = 1;
+        save();
+        renderMarkedModal();
+      };
+    });
+  }
+  function openMarkedModal(){
+    $("markedToast").textContent = "";
+    renderMarkedModal();
+    $("markedModal").classList.add("open");
+  }
+  function closeMarkedModal(){
+    $("markedModal").classList.remove("open");
+  }
+
   var pendingHighlightImport = false;
   var highlightStatusTimer;
   async function importIeltsHighlights(automatic){
@@ -1078,40 +1214,31 @@
     btn.disabled = true;
     if(!automatic){
       clearTimeout(highlightStatusTimer);
-      status.textContent = "Loading saved IELTS highlights…";
+      status.textContent = "正在扫描雅思高亮…";
     }
     try {
       await window.HarveyCloud?.recoverIeltsHighlights?.().catch(function(){});
-      var result = await window.IeltsVocabulary.savedHighlights(localStorage,!automatic || state.settings.autoEnrich);
+      var result = await window.IeltsVocabulary.savedHighlights(localStorage, false);
       var byWord = new Map();
       result.items.forEach(function(item){
-        if(!byWord.has(item.word) || (!byWord.get(item.word).def && item.def) ||
-           (item.definitionSource==="ielts-context" && byWord.get(item.word).definitionSource!=="ielts-context")) byWord.set(item.word,item);
+        var canon = canonicalKey(item.word) || item.word;
+        if(!byWord.has(canon) || (!byWord.get(canon).example && item.example)) byWord.set(canon, Object.assign({}, item, {word: canon}));
       });
       var items = Array.from(byWord.values());
-      var imported = addIeltsEntries(items), added = imported.added;
-      if(imported.remapped) startStudy();
-      if(automatic && !added.length){ renderLibrary($("search").value); return; }
+      var staged = stageIeltsHighlights(items);
+      if(automatic && !staged.newlyMarked){ return; }
       showResult = true;
       status.textContent = items.length
-        ? "Added " + added.filter(function(key){ return !isPhrase(key); }).length + " words and " + added.filter(isPhrase).length + " phrases. " + (items.length-added.length) + " already in your library."
-        : result.skipped || result.failed.length ? "No highlights could be imported." : "No saved listening or reading highlights found. Open the browser where you highlighted or sync with Harvey Cloud.";
-      if(result.skipped) status.textContent += " Skipped " + result.skipped + " unsupported selections.";
-      if(result.failed.length) status.textContent += " Could not read IELTS " + result.failed.join(", ") + ". Try again.";
-      if(added.length) startStudy();
-      renderLibrary($("search").value);
-      var lookupKeys=automatic ? added : items.map(function(item){return item.word;}).filter(function(key){
-        return state.words[key] && needsIeltsGloss(state.words[key]);
-      });
-      if(state.settings.autoEnrich && lookupKeys.length) enrichWords(lookupKeys).then(function(){
-        if(mode==="recall" && !recallDeck.length) startStudy();
-      });
+        ? "已标记 " + staged.newlyMarked + " 个新词到「待整理高亮」（共 " + staged.totalMarked + " 个待整理，" + staged.alreadyInLib + " 个已在词库中）。"
+        : result.skipped || result.failed.length ? "未读取到可标记的高亮词。" : "暂未发现新的雅思阅读/听力高亮词。";
+      if(result.failed.length) status.textContent += " IELTS " + result.failed.join(", ") + " 读取失败。";
+      if($("markedModal").classList.contains("open")) renderMarkedModal();
     } catch(e){
-      if(!automatic) status.textContent = "Could not import IELTS highlights. Try again.";
+      if(!automatic) status.textContent = "扫描雅思高亮失败，请重试。";
     } finally {
       if(showResult && status.textContent){
         clearTimeout(highlightStatusTimer);
-        highlightStatusTimer = setTimeout(function(){ status.textContent = ""; },5000);
+        highlightStatusTimer = setTimeout(function(){ status.textContent = ""; }, 6000);
       }
       btn.disabled = false;
       if(pendingHighlightImport){ pendingHighlightImport = false; importIeltsHighlights(true); }
@@ -1574,35 +1701,40 @@
       if(res) return res;
       return word?.ieltsForm && word.ieltsForm!==key ? lookupChina(word.ieltsForm).catch(function(){return null;}) : null;
     }) : Promise.resolve(null);
-    return Promise.all([chinaTask, getDictionary(lookup,refresh).catch(function(){return null;})]).then(function(results){
-      var cn=results[0], entry=results[1];
-      var phonetic=cleanPhonetic((cn&&cn.phonetic)||(entry&&entry.phonetic)||phon(key));
-      var pronunciation=(phonetic || isPhrase(key)) ? Promise.resolve(phonetic) :
-        lookupFreeDictionary(lookup).then(function(d){ return cleanPhonetic(d&&d.phonetic); }).catch(function(){ return ""; })
-          .then(function(ph){ return ph || datamuseWord(lookup).then(function(d){ return cleanPhonetic(d&&d.phonetic); }).catch(function(){ return ""; }); });
+    return chinaTask.then(function(cn){
+      var phonetic=cleanPhonetic((cn&&cn.phonetic)||phon(key));
       var cnDef=cn?formatChinaSenses(cn.senses,cn.zh):"";
-      var gloss;
-      if(!needDef){
-        gloss=Promise.resolve("");
-      } else if(cnDef){
-        gloss=Promise.resolve(cnDef);
-      } else if(entry && entry.senses && entry.senses.length){
-        var chosen=word?.readingSource?chooseIeltsSense(key,word,entry.senses):null;
-        var candidates=word?.readingSource ? (chosen?[chosen]:entry.senses.slice(0,1)) : entry.senses.slice(0,2);
-        gloss=Promise.all(candidates.map(function(sense){
-          return translatedGloss(sense).then(function(text){return text?(sense.pos?sense.pos+" ":"")+text:"";});
-        })).then(function(parts){return compactStoredDef(parts.filter(Boolean).join("｜"));});
-      } else if(word?.def && !hasChinese(word.def)){
-        gloss=translateToChinese(word.def).then(function(zh){
-          if(!hasChinese(zh)) return "";
-          var pos=primaryPos(word.def);
-          return (pos?pos+" ":"")+conciseSense(zh);
+      // Fast path: if Youdao EC already satisfied both phonetic and Chinese def, do NOT block on foreign APIs!
+      var needForeignDict = (needPhon && !phonetic) || (needDef && !cnDef);
+      var dictTask = needForeignDict ? getDictionary(lookup,refresh).catch(function(){return null;}) : Promise.resolve(null);
+      return dictTask.then(function(entry){
+        var finalPh=cleanPhonetic(phonetic||(entry&&entry.phonetic));
+        var pronunciation=(finalPh || isPhrase(key)) ? Promise.resolve(finalPh) :
+          lookupFreeDictionary(lookup).then(function(d){ return cleanPhonetic(d&&d.phonetic); }).catch(function(){ return ""; })
+            .then(function(ph){ return ph || datamuseWord(lookup).then(function(d){ return cleanPhonetic(d&&d.phonetic); }).catch(function(){ return ""; }); });
+        var gloss;
+        if(!needDef){
+          gloss=Promise.resolve("");
+        } else if(cnDef){
+          gloss=Promise.resolve(cnDef);
+        } else if(entry && entry.senses && entry.senses.length){
+          var chosen=word?.readingSource?chooseIeltsSense(key,word,entry.senses):null;
+          var candidates=word?.readingSource ? (chosen?[chosen]:entry.senses.slice(0,1)) : entry.senses.slice(0,2);
+          gloss=Promise.all(candidates.map(function(sense){
+            return translatedGloss(sense).then(function(text){return text?(sense.pos?sense.pos+" ":"")+text:"";});
+          })).then(function(parts){return compactStoredDef(parts.filter(Boolean).join("｜"));});
+        } else if(word?.def && !hasChinese(word.def)){
+          gloss=translateToChinese(word.def).then(function(zh){
+            if(!hasChinese(zh)) return "";
+            var pos=primaryPos(word.def);
+            return (pos?pos+" ":"")+conciseSense(zh);
+          });
+        } else {
+          gloss=translateToChinese(word?.ieltsForm||key).then(function(zh){ return hasChinese(zh)?conciseSense(zh):""; });
+        }
+        return Promise.all([pronunciation,gloss]).then(function(parts){
+          return {phonetic:cleanPhonetic(parts[0]),def:parts[1],audio:(entry&&entry.audio)||""};
         });
-      } else {
-        gloss=translateToChinese(word?.ieltsForm||key).then(function(zh){ return hasChinese(zh)?conciseSense(zh):""; });
-      }
-      return Promise.all([pronunciation,gloss]).then(function(parts){
-        return {phonetic:cleanPhonetic(parts[0]),def:parts[1],audio:(entry&&entry.audio)||""};
       });
     });
   }
@@ -1885,6 +2017,8 @@
       if(validEx){state.words[key].example=validEx; state.words[key].exampleSource="manual";}
       if(def||validEx) state.words[key].updatedAt=Date.now();
     }
+    if(state.markedHighlights && state.markedHighlights[key]) delete state.markedHighlights[key];
+    updateMarkedBadge();
     save(); quickDirty=true;
     $("quickCount").textContent="Added this session: "+quickAdded;
     $("quickToast").textContent=existed ? "“"+display+"” is already in your library." : "Added “"+display+"”.";
@@ -2005,11 +2139,14 @@
     if(!w || isPhrase(key) || phon(key) || navigator.onLine===false) return Promise.resolve(phon(key));
     if(pendingPhoneticFix.has(key)) return pendingPhoneticFix.get(key);
     var lookup=w.readingSource ? key.replace(/ise$/,"ize").replace(/iser$/,"izer") : key;
-    var task=lookupFreeDictionary(lookup).then(function(d){ return {ph:cleanPhonetic(d&&d.phonetic), audio:(d&&d.audio)||""}; })
+    // China-first (fast Youdao EC ukphone on iPad/mobile in China), then fall back to Free Dictionary / Datamuse
+    var task=lookupChina(key).catch(function(){
+        return lookup!==key ? lookupChina(lookup) : Promise.reject(new Error("no china"));
+      }).then(function(cn){ return {ph:cleanPhonetic(cn&&cn.phonetic), audio:""}; })
       .catch(function(){ return {ph:"",audio:""}; })
       .then(function(res){
         if(res.ph) return res;
-        return lookupChina(w.ieltsForm||lookup).then(function(cn){ return {ph:cleanPhonetic(cn&&cn.phonetic), audio:res.audio}; }).catch(function(){ return res; });
+        return lookupFreeDictionary(lookup).then(function(d){ return {ph:cleanPhonetic(d&&d.phonetic), audio:(d&&d.audio)||""}; }).catch(function(){ return res; });
       }).then(function(res){
         if(res.ph) return res;
         return datamuseWord(lookup).then(function(dm){ return {ph:cleanPhonetic(dm&&dm.phonetic), audio:res.audio}; }).catch(function(){ return res; });
@@ -2025,6 +2162,35 @@
       }).finally(function(){ pendingPhoneticFix.delete(key); });
     pendingPhoneticFix.set(key,task);
     return task;
+  }
+  var bgPhoneticRunning=false;
+  function repairMissingPhoneticsBg(keys){
+    if(bgPhoneticRunning || navigator.onLine===false) return;
+    var list=Array.from(new Set(keys||Object.keys(state.words||{}))).filter(function(k){
+      return state.words[k] && !isPhrase(k) && !phon(k);
+    });
+    if(!list.length) return;
+    bgPhoneticRunning=true;
+    var idx=0;
+    function step(){
+      if(idx>=list.length){ bgPhoneticRunning=false; return; }
+      var k=list[idx++];
+      if(!state.words[k] || phon(k)){ step(); return; }
+      ensurePhonetic(k).then(function(ph){
+        if(ph){
+          if(mode==="recall" && recallDeck[qIndex] && recallDeck[qIndex].key===k){
+            var el=$("cardPhonetic");
+            if(el){ el.textContent=ph; el.hidden=false; }
+          } else if(mode==="spell" && queue[qIndex]===k){
+            var sp=$("spellPhon");
+            if(sp){ sp.textContent=ph; sp.hidden=false; }
+          }
+        }
+      }).finally(function(){
+        setTimeout(step, 260);
+      });
+    }
+    step();
   }
 
   function streakDays(){
@@ -2454,11 +2620,11 @@
         '<div class="tag">Spell the word</div>' +
         '<div class="def-big">'+(w.def ? formatDef(w.def) : w.readingSource ? 'Listen and type what you hear' : 'No definition')+'</div>' +
         '<button class="audio-btn" id="audioBtn" title="Listen to pronunciation" aria-label="Listen to pronunciation">Listen</button>' +
-        (phonetic ? '<div class="phonetic" id="spellPhon" style="visibility:hidden">'+esc(phonetic)+'</div>' : '') +
+        '<div class="phonetic" id="spellPhon" style="visibility:hidden"'+(phonetic?'':' hidden')+'>'+esc(phonetic)+'</div>' +
         '<div class="boxes" id="boxes">'+boxes+'</div>' +
         '<div class="hint">Type the answer · '+len+' characters</div>' +
         '<div class="spell-actions">' +
-          (phonetic ? '<button class="btn gray" id="hintBtn">Show phonetics</button>' : '') +
+          '<button class="btn gray" id="hintBtn"'+(phonetic?'':' hidden')+'>Show phonetics</button>' +
           '<button class="btn gray" id="giveUpBtn">Reveal answer</button>' +
           '<button type="button" class="btn gray" id="familiarBtn">Very familiar</button>' +
         '</div>' +
@@ -2551,7 +2717,17 @@
 
     var hintBtn = $("hintBtn");
     $("audioBtn").onclick = function(e){ e.stopPropagation(); playWord(key); };
-    if(hintBtn) hintBtn.onclick = function(){ usedHint = true; $("spellPhon").style.visibility = "visible"; hintBtn.disabled = true; };
+    if(hintBtn) hintBtn.onclick = function(){ usedHint = true; var sp=$("spellPhon"); if(sp){ sp.hidden=false; sp.style.visibility = "visible"; } hintBtn.disabled = true; };
+    if(!phonetic && !isPhrase(key) && navigator.onLine!==false){
+      ensurePhonetic(key).then(function(ph){
+        if(ph && queue[qIndex]===key && mode==="spell"){
+          phonetic = ph;
+          var sp=$("spellPhon"), hb=$("hintBtn");
+          if(sp){ sp.textContent=ph; sp.hidden=false; if(done||usedHint) sp.style.visibility="visible"; }
+          if(hb) hb.hidden=false;
+        }
+      });
+    }
     var gbtn = $("giveUpBtn");
     if(gbtn) gbtn.onclick = giveUp;
     $("familiarBtn").onclick=function(event){
@@ -2671,6 +2847,34 @@
   function bindEvents(){
     $("importIelts").disabled = !window.IeltsVocabulary;
     $("importIelts").onclick = function(){ importIeltsHighlights(false); };
+    $("openMarkedBtn").onclick = openMarkedModal;
+    $("markedClose").onclick = closeMarkedModal;
+    $("markedModal").onclick = function(e){ if(e.target === $("markedModal")) closeMarkedModal(); };
+    $("syncMarkedNowBtn").onclick = function(){ importIeltsHighlights(false); };
+    $("copyMarkedForAiBtn").onclick = function(){
+      var text = buildMarkedAiPrompt();
+      if(!text){ $("markedToast").textContent = "当前没有可复制的待整理高亮词。"; return; }
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(function(){
+          $("markedToast").textContent = "已复制到剪贴板，直接粘贴给 AI 整理后导入即可。";
+        }).catch(function(){
+          prompt("复制以下内容发给 AI 整理：", text);
+        });
+      } else {
+        prompt("复制以下内容发给 AI 整理：", text);
+      }
+    };
+    $("clearMarkedBtn").onclick = function(){
+      var keys = Object.keys(state.markedHighlights || {});
+      if(!keys.length) return;
+      if(!confirm("确定清空所有待整理高亮词？")) return;
+      state.dismissedHighlights = state.dismissedHighlights || {};
+      keys.forEach(function(k){ state.dismissedHighlights[k] = 1; });
+      state.markedHighlights = {};
+      save();
+      renderMarkedModal();
+      $("markedToast").textContent = "已清空待整理高亮列表。";
+    };
     $("includePhrases").onchange = function(){
       includePhrases = this.checked;
       state.settings.includePhrases=includePhrases;
@@ -2897,17 +3101,18 @@
       }
     } catch(e){}
     applyStudySettings();
+    updateMarkedBadge();
     startStudy(); renderLibrary("");
     updateFolderUI();
     bindEvents();
     importIeltsHighlights(true);
     if(repaired) save();
-    if(state.settings.autoEnrich && phoneticRepairKeys.length){
-      var repairList = Array.from(new Set(phoneticRepairKeys));
-      phoneticRepairKeys = [];
-      enrichWords(repairList);
-    }
     if(state.settings.autoEnrich){
+      var missingPhonKeys = Array.from(new Set(phoneticRepairKeys.concat(Object.keys(state.words).filter(function(k){
+        return !isPhrase(k) && !phon(k);
+      }))));
+      phoneticRepairKeys = [];
+      if(missingPhonKeys.length) setTimeout(function(){ repairMissingPhoneticsBg(missingPhonKeys); }, 300);
       var englishOnlyKeys=Object.keys(state.words).filter(function(k){ return needsChineseDef(state.words[k]); });
       if(englishOnlyKeys.length) setTimeout(function(){ translateWordsToChineseBg(englishOnlyKeys); }, 1200);
       var awkwardList=Array.from(new Set(defUpgradeKeys.concat(Object.keys(state.words).filter(function(k){
